@@ -1,0 +1,13 @@
+{
+  "name": "mem-hockey-server",
+  "version": "1.0.0",
+  "description": "MEM-HOCKEY online server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
