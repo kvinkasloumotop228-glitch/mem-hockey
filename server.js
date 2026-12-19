@@ -1,3 +1,4 @@
+
 const express = require("express");
 const http = require("http");
 const { WebSocketServer, WebSocket } = require("ws");
@@ -74,7 +75,6 @@ function joinQueue(ws, mode) {
 
   while (queue.length >= needed) {
     const players = queue.splice(0, needed);
-
     const roomId = randomUUID();
 
     const room = {
@@ -101,7 +101,9 @@ function joinQueue(ws, mode) {
 
 wss.on("connection", (ws) => {
   ws.isAlive = true;
-  ws.lastMessage = Date.now();
+
+  // Allow the first client message immediately.
+  ws.lastMessage = 0;
 
   send(ws, { type: "connected" });
 
@@ -174,3 +176,4 @@ setInterval(() => {
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`MEM-HOCKEY server running on port ${PORT}`);
 });
+
