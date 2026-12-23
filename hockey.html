@@ -563,6 +563,37 @@ const canvas=$('game'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.heigh
 const scoreEl=$('score'),statusEl=$('status'),mobileControls=$('mobileControls'),desktopHint=$('desktopHint');
 const menuScreen=$('menuScreen'),loadingScreen=$('loadingScreen'),shopScreen=$('shopScreen'),musicShopScreen=$('musicShopScreen'),resultScreen=$('resultScreen');
 const playerNameInput=$('playerName'),myEloEl=$('myElo'),playerHud=$('playerHud'),eloChangeEl=$('eloChange');
+const safeStorage = {
+  get(k) {
+    try { return localStorage.getItem(k); }
+    catch { return null; }
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, v); }
+    catch {}
+  }
+};
+const SERVER_URL = 'https://mem-hockey.onrender.com';
+const STORAGE_KEY = 'hockey_players_v1';
+const DEFAULT_ELO = 1000;
+const ELO_WIN = 100;
+const ELO_LOSS = -100;
+
+let players = {};
+let currentName = safeStorage.get('hockey_last_name') || '';
+let currentToken = safeStorage.get('hockey_player_token') || '';
+let currentAccount = null; 
+
+const SERVER_URL = 'https://mem-hockey.onrender.com';
+const STORAGE_KEY = 'hockey_players_v1';
+const DEFAULT_ELO = 1000;
+const ELO_WIN = 100;
+const ELO_LOSS = -100;
+
+let players = {};
+let currentName = safeStorage.get('hockey_last_name') || '';
+let currentToken = safeStorage.get('hockey_player_token') || '';
+let currentAccount = null;
 const isMobile=('ontouchstart'in window)||navigator.maxTouchPoints>0;
 if(isMobile){mobileControls.classList.add('show');desktopHint.style.display='none';}
 playerNameInput.value=currentName;
