@@ -891,6 +891,11 @@ $('btnEnter').addEventListener('click',()=>{
  syncMusicButton();
 });
 $('btnOpenShop').onclick=()=>{menuScreen.classList.add('hidden');shopScreen.classList.remove('hidden');renderShop()};
+// Назад из магазина скинов в меню
+$('btnShopBack').onclick=()=>{
+ shopScreen.classList.add('hidden');
+ menuScreen.classList.remove('hidden');
+};
 $('btnOpenNews').onclick=()=>{menuScreen.classList.add('hidden');newsScreen.classList.remove('hidden')};
 // Назад из мемов и новостей в витрину
 $('btnNewsBack').onclick=()=>{
