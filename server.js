@@ -96,11 +96,7 @@ function send(ws, data) {
 }
 
 app.get("/", (req, res) => {
-  res.json({
-    status: "online",
-    game: "MEM-HOCKEY",
-    rooms: rooms.size
-  });
+  res.sendFile(path.join(__dirname, "hockey.html"));
 });
 
 app.get("/health", (req, res) => {
