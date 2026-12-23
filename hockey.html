@@ -891,9 +891,12 @@ function closeOnlineConnection(sendLeave=true){
  $('btnCancelOnline').style.display='none';
  if(onlineSocket){
   try{if(sendLeave&&onlineSocket.readyState===WebSocket.OPEN)onlineSocket.send(JSON.stringify({type:'leave'}));}catch{}
-  try{onlineSocket.close()}catch{}
+    try{onlineSocket.close()}catch{}
   onlineSocket=null;
+ }
+}
 
+function startOnlineSearch(n){
 function startOnlineSearch(n){
  closeOnlineConnection();
  onlineMatched=false;
