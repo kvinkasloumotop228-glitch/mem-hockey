@@ -36,17 +36,6 @@ const supabase = createClient(
   }
 );
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SECRET_KEY,
-  {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
-  }
-);
-
 const MODES = {
   "1v1": 2,
   "2v2": 4,
