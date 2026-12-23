@@ -1039,7 +1039,29 @@ function startOnlineSearch(n){
   closeOnlineConnection(false);
  }
 }
-  
+// Кнопка назад из выбора онлайн-режима
+$('btnOnlineBack').onclick=()=>{
+ closeOnlineConnection();
+ document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
+ $('onlineModeScreen').classList.add('hidden');
+ $('playChoiceScreen').classList.remove('hidden');
+};
+
+// Выбор режима 1 на 1, 2 на 2 или 3 на 3
+document.querySelectorAll('[data-online-mode]').forEach(btn=>{
+ btn.addEventListener('click',()=>{
+  const mode=Number(btn.dataset.onlineMode);
+  if(![1,2,3].includes(mode))return;
+  startOnlineSearch(mode);
+ });
+});
+
+// Отмена поиска соперников
+$('btnCancelOnline').onclick=()=>{
+ closeOnlineConnection();
+ document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
+ setOnlineStatus('Поиск отменён. Выбери режим игры.');
+};
 // Обычный запуск матча теперь выполняется после выбора режима.
 $('btnAgain').onclick=()=>{resultScreen.classList.add('hidden');stopMenuPhonk();startMatch()};
 $('btnMenu').onclick=()=>{resultScreen.classList.add('hidden');running=false;stopGameMusic();menuScreen.classList.remove('hidden');startMenuPhonk();updateMyEloDisplay();renderLeaderboard('leaderboard');syncMusicButton()};
