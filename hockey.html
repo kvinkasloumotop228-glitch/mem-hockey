@@ -893,16 +893,20 @@ function closeOnlineConnection(sendLeave=true){
   try{if(sendLeave&&onlineSocket.readyState===WebSocket.OPEN)onlineSocket.send(JSON.stringify({type:'leave'}));}catch{}
   try{onlineSocket.close()}catch{}
   onlineSocket=null;
- }
-}
+
 function startOnlineSearch(n){
- closeOnlineConnection();onlineMatched=false;onlineSearching=true;
+ closeOnlineConnection();
+ onlineMatched=false;
+ onlineSearching=true;
  $('btnCancelOnline').style.display='block';
  document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=true);
  setOnlineStatus(`Подключаемся к серверу… Режим ${n} на ${n}.`);
+
  try{
-   const ws=new WebSocket(ONLINE_SERVER);onlineSocket=ws;
- ws.addEventListener('open',()=>{
+  const ws=new WebSocket(ONLINE_SERVER);
+  onlineSocket=ws;
+
+  ws.addEventListener('open',()=>{
    if(onlineSocket!==ws)return;
 
    if(!currentAccount || !currentToken){
@@ -916,8 +920,9 @@ function startOnlineSearch(n){
     nickname:currentName,
     token:currentToken
    }));
-});
-ws.addEventListener('message',event=>{
+  });
+
+  ws.addEventListener('message',event=>{
    if(onlineSocket!==ws)return;
 
    let data;
@@ -956,7 +961,28 @@ ws.addEventListener('message',event=>{
    else if(data.type==='error'){
     setOnlineStatus('Ошибка сервера: '+(data.message||'неизвестная ошибка'));
    }
-});
+  });
+
+  ws.addEventListener('close',()=>{
+   if(onlineSocket===ws){
+    onlineSocket=null;
+    onlineSearching=false;
+    $('btnCancelOnline').style.display='none';
+    document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
+   }
+  });
+
+  ws.addEventListener('error',()=>{
+   setOnlineStatus('Не удалось подключиться к серверу.');
+  });
+
+ }catch(err){
+  console.error('Ошибка подключения:',err);
+  setOnlineStatus('Не удалось подключиться к серверу.');
+  closeOnlineConnection(false);
+ }
+}
+  
 // Обычный запуск матча теперь выполняется после выбора режима.
 $('btnAgain').onclick=()=>{resultScreen.classList.add('hidden');stopMenuPhonk();startMatch()};
 $('btnMenu').onclick=()=>{resultScreen.classList.add('hidden');running=false;stopGameMusic();menuScreen.classList.remove('hidden');startMenuPhonk();updateMyEloDisplay();renderLeaderboard('leaderboard');syncMusicButton()};
