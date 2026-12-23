@@ -892,6 +892,31 @@ $('btnEnter').addEventListener('click',()=>{
 });
 $('btnOpenShop').onclick=()=>{menuScreen.classList.add('hidden');shopScreen.classList.remove('hidden');renderShop()};
 $('btnOpenNews').onclick=()=>{menuScreen.classList.add('hidden');newsScreen.classList.remove('hidden')};
+// Открытие топа игроков
+$('btnOpenTop').onclick=()=>{
+ menuScreen.classList.add('hidden');
+ $('topScreen').classList.remove('hidden');
+ renderTop();
+};
+
+// Назад из топа
+$('btnTopBack').onclick=()=>{
+ $('topScreen').classList.add('hidden');
+ menuScreen.classList.remove('hidden');
+};
+
+// Открытие магазина музыки
+$('btnOpenMusicShop').onclick=()=>{
+ menuScreen.classList.add('hidden');
+ musicShopScreen.classList.remove('hidden');
+ renderMusicShop();
+};
+
+// Назад из магазина музыки
+$('btnMusicShopBack').onclick=()=>{
+ musicShopScreen.classList.add('hidden');
+ menuScreen.classList.remove('hidden');
+};
 let selectedBotMode=1,selectedBotDifficulty='normal';
 $('btnPlay').onclick=()=>{menuScreen.classList.add('hidden');$('playChoiceScreen').classList.remove('hidden')};
 $('btnPlayChoiceBack').onclick=()=>{$('playChoiceScreen').classList.add('hidden');menuScreen.classList.remove('hidden')};
