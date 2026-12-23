@@ -1259,6 +1259,8 @@ function setAccountStatus(message) {
 loginNicknameInput.value = currentName;
 
 btnRegister.addEventListener('click', async () => {
+  console.log('КНОПКА РЕГИСТРАЦИИ НАЖАТА');
+
   const nickname = loginNicknameInput.value.trim();
 
   if (nickname.length < 2) {
