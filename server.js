@@ -20,7 +20,21 @@ const wss = new WebSocketServer({
 });
 
 const PORT = process.env.PORT || 10000;
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+  console.error("Не заданы настройки Supabase");
+  process.exit(1);
+}
 
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SECRET_KEY,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  }
+);
 if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
   throw new Error("Не заданы SUPABASE_URL или SUPABASE_SECRET_KEY в Render");
 }
