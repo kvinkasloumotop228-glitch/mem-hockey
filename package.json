@@ -7,6 +7,10 @@
   "author": "",
   "license": "UNLICENSED",
   "scripts": {
+  "start": "electron .",
+  "server": "node server.js",
+  "dist": "electron-builder --win nsis --x64"
+},
     "start": "electron .",
     "server": "node server.js",
     "dist": "electron-builder --win nsis --x64"
