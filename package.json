@@ -10,11 +10,11 @@
     "start": "electron .",
     "server": "node server.js",
     "dist": "electron-builder --win nsis --x64"
-  },
   "dependencies": {
-    "express": "^5.1.0",
-    "ws": "^8.18.3"
-  },
+  "express": "^5.1.0",
+  "ws": "^8.18.3",
+  "@supabase/supabase-js": "^2.57.0"
+}
   "devDependencies": {
     "electron": "^39.2.7",
     "electron-builder": "^26.0.12",
