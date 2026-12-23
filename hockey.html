@@ -533,24 +533,142 @@ const menuScreen=$('menuScreen'),loadingScreen=$('loadingScreen'),shopScreen=$('
 const playerNameInput=$('playerName'),myEloEl=$('myElo'),playerHud=$('playerHud'),eloChangeEl=$('eloChange');
 const isMobile=('ontouchstart'in window)||navigator.maxTouchPoints>0;
 if(isMobile){mobileControls.classList.add('show');desktopHint.style.display='none';}
-
-const safeStorage={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-const STORAGE_KEY='hockey_players_v1',DEFAULT_ELO=1000,ELO_WIN=100,ELO_LOSS=-100;
-function loadPlayers(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')||{}}catch{return{}}}
-function savePlayers(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(players))}catch{}}
-let players=loadPlayers(),currentName=safeStorage.get('hockey_last_name')||'';
-window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY){players=loadPlayers();updateMyEloDisplay();renderLeaderboard('leaderboard');renderLeaderboard('leaderboard2')}});
 playerNameInput.value=currentName;
-function normalizeName(n){return(n||'').trim().slice(0,16)||'Игрок'}
-function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
-function getElo(n){const k=normalizeName(n).toLowerCase();return players[k]?players[k].elo:DEFAULT_ELO}
-function updateMyEloDisplay(){myEloEl.textContent='Elo '+getElo(playerNameInput.value)}
-function applyElo(name,delta){
- const key=normalizeName(name).toLowerCase(),displayName=normalizeName(name);
- if(!players[key])players[key]={name:displayName,elo:DEFAULT_ELO,games:0,wins:0,losses:0};
- const p=players[key];p.name=displayName;p.elo=Math.max(0,(p.elo||DEFAULT_ELO)+delta);p.games=(p.games||0)+1;
- if(delta>0)p.wins=(p.wins||0)+1;if(delta<0)p.losses=(p.losses||0)+1;savePlayers();return p.elo;
+
+function normalizeName(n){
+ return (n||'').trim().slice(0,16)||'Игрок';
 }
+
+function escapeHtml(s){
+ return String(s)
+ .replace(/&/g,'&amp;')
+ .replace(/</g,'&lt;')
+ .replace(/>/g,'&gt;')
+ .replace(/"/g,'&quot;')
+ .replace(/'/g,'&#39;');
+}
+
+function getElo(n){
+ const key=normalizeName(n).toLowerCase();
+ return players[key]?players[key].elo:DEFAULT_ELO;
+}
+
+function updateMyEloDisplay(){
+ myEloEl.textContent='Elo '+(
+  currentAccount ? currentAccount.elo : getElo(playerNameInput.value)
+ );
+}
+
+function savePlayers(){}
+
+function applyElo(name,delta){
+ const key=normalizeName(name).toLowerCase();
+ const displayName=normalizeName(name);
+
+ if(!players[key]){
+  players[key]={
+   name:displayName,
+   elo:DEFAULT_ELO,
+   games:0,
+   wins:0,
+   losses:0
+  };
+ }
+
+ const p=players[key];
+ p.elo=Math.max(0,(p.elo||DEFAULT_ELO)+delta);
+ p.games=(p.games||0)+1;
+
+ if(delta>0)p.wins=(p.wins||0)+1;
+ if(delta<0)p.losses=(p.losses||0)+1;
+
+ updateMyEloDisplay();
+ return p.elo;
+}
+
+async function registerAccount(nickname){
+ const response=await fetch(SERVER_URL+'/api/register',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({nickname})
+ });
+
+ const data=await response.json();
+
+ if(!response.ok)throw new Error(data.error||'Ошибка регистрации');
+
+ currentName=data.player.nickname;
+ currentToken=data.token;
+ currentAccount=data.player;
+
+ safeStorage.set('hockey_last_name',currentName);
+ safeStorage.set('hockey_player_token',currentToken);
+
+ playerNameInput.value=currentName;
+ updateMyEloDisplay();
+
+ return data.player;
+}
+
+async function loginAccount(nickname){
+ if(!currentToken)throw new Error('Не найден ключ аккаунта на этом устройстве');
+
+ const response=await fetch(SERVER_URL+'/api/login',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   nickname,
+   token:currentToken
+  })
+ });
+
+ const data=await response.json();
+
+ if(!response.ok)throw new Error(data.error||'Ошибка входа');
+
+ currentName=data.player.nickname;
+ currentAccount=data.player;
+
+ safeStorage.set('hockey_last_name',currentName);
+ playerNameInput.value=currentName;
+ updateMyEloDisplay();
+
+ return data.player;
+}
+
+async function loadGlobalLeaderboard(){
+ try{
+  const response=await fetch(SERVER_URL+'/api/leaderboard');
+  if(!response.ok)throw new Error('Ошибка загрузки рейтинга');
+
+  const data=await response.json();
+  players={};
+
+  for(const p of data.players||[]){
+   players[p.nickname.toLowerCase()]={
+    name:p.nickname,
+    elo:p.elo,
+    games:p.games,
+    wins:p.wins,
+    losses:p.losses
+   };
+  }
+
+  renderLeaderboard('leaderboard');
+  renderLeaderboard('leaderboard2');
+  updateMyEloDisplay();
+ }catch(error){
+  console.error('Ошибка общего рейтинга:',error);
+ }
+}
+
+window.addEventListener('storage',e=>{
+ if(e.key===STORAGE_KEY){
+  updateMyEloDisplay();
+  renderLeaderboard('leaderboard');
+  renderLeaderboard('leaderboard2');
+ }
+});
 function renderLeaderboard(id){
  const el=$(id);if(!el)return;
  const list=Object.values(players).sort((a,b)=>b.elo-a.elo||(b.wins||0)-(a.wins||0)).slice(0,10);
