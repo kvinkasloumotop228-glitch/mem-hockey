@@ -1039,7 +1039,7 @@ function startOnlineSearch(n){
   closeOnlineConnection(false);
  }
 }
-// Кнопка назад из выбора онлайн-режима
+// Кнопка назад из онлайн-режимов
 $('btnOnlineBack').onclick=()=>{
  closeOnlineConnection();
  document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
@@ -1056,7 +1056,7 @@ document.querySelectorAll('[data-online-mode]').forEach(btn=>{
  });
 });
 
-// Отмена поиска соперников
+// Отмена поиска
 $('btnCancelOnline').onclick=()=>{
  closeOnlineConnection();
  document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
