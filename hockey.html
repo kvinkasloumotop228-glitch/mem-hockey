@@ -367,9 +367,41 @@ body.match-active #snowfall{display:block;opacity:.24}
 <canvas id="snowfall" aria-hidden="true"></canvas>
 <button class="music-btn" id="musicBtn" title="Музыка">🔊</button>
 <div class="overlay loading-screen" id="loadingScreen">
-  <div class="snow-logo">❄️ 🏒 ❄️</div><div class="loading-title">МЕМ-ХОККЕЙ</div>
-  <div class="loading-sub">НОВОГОДНИЙ СЕЗОН · 2026</div><div class="loading-bar"><span></span></div>
-  <button class="menu-btn" id="btnEnter">🎄 ВОЙТИ В ИГРУ</button><div class="note">Нажми, чтобы загрузить игру и включить музыку</div>
+  <div class="snow-logo">❄️ 🏒 ❄️</div>
+  <div class="loading-title">МЕМ-ХОККЕЙ</div>
+  <div class="loading-sub">НОВОГОДНИЙ СЕЗОН · 2026</div>
+  <div class="loading-bar"><span></span></div>
+
+  <div style="width:min(320px,85vw);margin:15px auto;">
+    <div style="font-weight:bold;margin-bottom:10px;">🎮 ВВЕДИ СВОЙ НИК</div>
+
+    <input
+      id="loginNickname"
+      maxlength="16"
+      placeholder="Твой ник..."
+      autocomplete="off"
+      spellcheck="false"
+      style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:2px solid #fff;font-size:18px;text-align:center;"
+    >
+
+    <button class="menu-btn" id="btnRegister" style="margin-top:12px;width:100%;">
+      🆕 СОЗДАТЬ АККАУНТ
+    </button>
+
+    <button class="menu-btn" id="btnLogin" style="margin-top:8px;width:100%;">
+      🔑 ВОЙТИ В АККАУНТ
+    </button>
+
+    <div id="accountStatus" style="margin-top:12px;min-height:24px;font-size:14px;">
+      Введи ник и выбери действие
+    </div>
+
+    <button class="menu-btn" id="btnEnter" disabled style="margin-top:12px;width:100%;opacity:0.5;">
+      🎄 ВОЙТИ В ИГРУ
+    </button>
+  </div>
+
+  <div class="note">Сначала создай аккаунт или войди, затем продолжай игру</div>
 </div>
 <div class="overlay festive-bg hidden" id="menuScreen">
   <div class="floating-memes" aria-hidden="true"><span>🐸</span><span>🗿</span><span>🐶</span><span>😼</span><span>🎅</span><span>🕶️</span><span>🐸</span></div>
