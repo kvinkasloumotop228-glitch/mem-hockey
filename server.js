@@ -35,9 +35,6 @@ const supabase = createClient(
     }
   }
 );
-if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
-  throw new Error("Не заданы SUPABASE_URL или SUPABASE_SECRET_KEY в Render");
-}
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
