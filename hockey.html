@@ -851,7 +851,25 @@ function stopGameMusic(){gameTrack.pause();try{gameTrack.currentTime=0}catch{}}
 function playHitSound(){resumeAudio();playTone(180+Math.random()*80,.08,'triangle',.2)}
 function playGoalSound(){resumeAudio();[330,440,554,659,880].forEach((f,i)=>playTone(f,[.12,.12,.12,.22,.28][i],i===4?'triangle':'square',.25,i*.12))}
 function syncMusicButton(){ $('musicBtn').textContent=(menuScreen.classList.contains('hidden')&&!resultScreen.classList.contains('hidden')?menuPhonkOn:(!running?menuPhonkOn:gameMusicOn))?'🔊':'🔇';$('btnMenuMusic').textContent='🔊 Музыка: '+(menuPhonkOn?'ВКЛ':'ВЫКЛ')}
-$('btnEnter').addEventListener('click',()=>{resumeAudio();loadingScreen.classList.add('hidden');menuScreen.classList.remove('hidden');startMenuPhonk();updateCoins();renderShop();syncMusicButton()});
+$('btnEnter').addEventListener('click',()=>{
+ if(!currentAccount || !currentToken){
+  setAccountStatus('Сначала создай аккаунт или войди!');
+  return;
+ }
+
+ resumeAudio();
+
+ playerNameInput.value=currentName;
+ loadingScreen.classList.add('hidden');
+ menuScreen.classList.remove('hidden');
+
+ loadGlobalLeaderboard();
+
+ startMenuPhonk();
+ updateCoins();
+ renderShop();
+ syncMusicButton();
+});
 $('btnOpenShop').onclick=()=>{menuScreen.classList.add('hidden');shopScreen.classList.remove('hidden');renderShop()};
 $('btnOpenNews').onclick=()=>{menuScreen.classList.add('hidden');newsScreen.classList.remove('hidden')};
 let selectedBotMode=1,selectedBotDifficulty='normal';
