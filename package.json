@@ -1,13 +1,54 @@
+
 {
-  "name": "mem-hockey-server",
+  "name": "hockey-new-year",
   "version": "1.0.0",
-  "description": "MEM-HOCKEY online server",
-  "main": "server.js",
+  "description": "Новогодняя хоккейная игра",
+  "main": "main.js",
+  "author": "",
+  "license": "UNLICENSED",
   "scripts": {
-    "start": "node server.js"
+    "start": "electron .",
+    "server": "node server.js",
+    "dist": "electron-builder --win nsis --x64"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "ws": "^8.18.0"
+    "express": "^5.1.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12",
+    "electron-packager": "^17.1.2"
+  },
+  "build": {
+    "appId": "com.hockey.newyear",
+    "productName": "Новогодний хоккей",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "hockey.html",
+      "menu-song.m4a",
+      "game-song.m4a",
+      "package.json",
+      "madk1d-8-milya-slowed.m4a",
+      "onda-andar-type-london.m4a"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Novogodniy-Hokkey-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
