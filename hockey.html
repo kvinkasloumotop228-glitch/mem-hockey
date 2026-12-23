@@ -892,7 +892,12 @@ $('btnEnter').addEventListener('click',()=>{
 });
 $('btnOpenShop').onclick=()=>{menuScreen.classList.add('hidden');shopScreen.classList.remove('hidden');renderShop()};
 $('btnOpenNews').onclick=()=>{menuScreen.classList.add('hidden');newsScreen.classList.remove('hidden')};
-// Открытие топа игроков
+// Назад из мемов и новостей в витрину
+$('btnNewsBack').onclick=()=>{
+ newsScreen.classList.add('hidden');
+ menuScreen.classList.remove('hidden');
+};
+ // Открытие топа игроков
 $('btnOpenTop').onclick=()=>{
  menuScreen.classList.add('hidden');
  $('topScreen').classList.remove('hidden');
