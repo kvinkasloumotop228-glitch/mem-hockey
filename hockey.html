@@ -851,54 +851,62 @@ function startOnlineSearch(n){
  document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=true);
  setOnlineStatus(`Подключаемся к серверу… Режим ${n} на ${n}.`);
  try{
-  const ws=new WebSocket(ONLINE_SERVER);onlineSocket=ws;
-  ws.addEventListener('open',()=>{
+   const ws=new WebSocket(ONLINE_SERVER);onlineSocket=ws;
+ ws.addEventListener('open',()=>{
    if(onlineSocket!==ws)return;
-   ws.send(JSON.stringify({type:'join',mode:`${n}v${n}`}));
-  });
-  ws.addEventListener('message',event=>{
+
+   if(!currentAccount || !currentToken){
+    setOnlineStatus('Сначала зарегистрируйся или войди в аккаунт.');
+    ws.close();
+    return;
+   }
+
+   ws.send(JSON.stringify({
+    type:'auth',
+    nickname:currentName,
+    token:currentToken
+   }));
+});
+ws.addEventListener('message',event=>{
    if(onlineSocket!==ws)return;
-   let data;try{data=JSON.parse(event.data)}catch{return}
+
+   let data;
+   try{data=JSON.parse(event.data)}catch{return}
+
    if(data.type==='connected')return;
-   if(data.type==='searching')setOnlineStatus(`Ищем игроков для режима ${n} на ${n}… Не закрывай игру.`);
+
+   if(data.type==='authenticated'){
+    ws.send(JSON.stringify({
+     type:'join',
+     mode:`${n}v${n}`
+    }));
+    setOnlineStatus('Аккаунт подтверждён. Ищем соперников…');
+    return;
+   }
+
+   if(data.type==='searching'){
+    setOnlineStatus(`Ищем игроков для режима ${n} на ${n}… Не закрывай игру.`);
+   }
    else if(data.type==='matched'){
-    onlineMatched=true;onlineSearching=false;$('btnCancelOnline').style.display='none';
+    onlineMatched=true;
+    onlineSearching=false;
+    $('btnCancelOnline').style.display='none';
+
     const count=data.playersCount||n*2;
+
     setOnlineStatus(`Соперники найдены! Игроков в комнате: ${count}. Подключение к игровому матчу будет следующим этапом.`);
-   }else if(data.type==='opponent_left'){
-    onlineMatched=false;setOnlineStatus('Один из игроков отключился. Выбери режим, чтобы начать новый поиск.');
-    document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);closeOnlineConnection(false);
-   }else if(data.type==='error')setOnlineStatus('Ошибка сервера: '+(data.message||'неизвестная ошибка'));
-  });
-  ws.addEventListener('error',()=>{if(onlineSocket===ws)setOnlineStatus('Не удалось подключиться. Проверь интернет и попробуй ещё раз.');});
-  ws.addEventListener('close',()=>{
-   if(onlineSocket!==ws)return;
-   onlineSocket=null;onlineSearching=false;$('btnCancelOnline').style.display='none';
-   document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
-   if(!onlineMatched)setOnlineStatus('Соединение закрыто. Нажми режим, чтобы повторить поиск.');
-  });
- }catch(err){onlineSearching=false;$('btnCancelOnline').style.display='none';document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);setOnlineStatus('Не удалось открыть онлайн-соединение в этом браузере.');}
-}
-$('btnCancelOnline').onclick=()=>{closeOnlineConnection();document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);setOnlineStatus('Поиск отменён. Выбери режим, чтобы попробовать снова.');};
-$('btnOnlineBack').onclick=()=>{closeOnlineConnection();document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);$('onlineModeScreen').classList.add('hidden');$('playChoiceScreen').classList.remove('hidden')};
-document.querySelectorAll('[data-online-mode]').forEach(btn=>btn.addEventListener('click',()=>startOnlineSearch(Number(btn.dataset.onlineMode))));
-$('btnOpenTop').onclick=()=>{menuScreen.classList.add('hidden');$('topScreen').classList.remove('hidden');renderTop()};
-$('btnTopBack').onclick=()=>{$('topScreen').classList.add('hidden');menuScreen.classList.remove('hidden')};
-$('btnNewsBack').onclick=()=>{newsScreen.classList.add('hidden');menuScreen.classList.remove('hidden')};
-$('btnShopBack').onclick=()=>{shopScreen.classList.add('hidden');menuScreen.classList.remove('hidden')};
-$('btnOpenMusicShop').onclick=()=>{menuScreen.classList.add('hidden');musicShopScreen.classList.remove('hidden');renderMusicShop()};
-$('btnMusicShopBack').onclick=()=>{musicShopScreen.classList.add('hidden');menuScreen.classList.remove('hidden')};
-$('menuTrackSelect').addEventListener('change',e=>changeMusicSelection('menu',e.target.value));
-$('gameTrackSelect').addEventListener('change',e=>changeMusicSelection('game',e.target.value));
-renderMusicShop();
-$('btnMenuMusic').onclick=()=>{resumeAudio();menuPhonkOn=!menuPhonkOn;if(menuPhonkOn)startMenuPhonk();else stopMenuPhonk();syncMusicButton()};
-$('musicBtn').onclick=()=>{
- resumeAudio();
- if(!menuScreen.classList.contains('hidden')||!resultScreen.classList.contains('hidden')||!shopScreen.classList.contains('hidden')||!musicShopScreen.classList.contains('hidden')){
-  menuPhonkOn=!menuPhonkOn;if(menuPhonkOn)startMenuPhonk();else stopMenuPhonk();
- }else{gameMusicOn=!gameMusicOn;if(gameMusicOn)startGameMusic();else stopGameMusic()}
- syncMusicButton();
-};
+   }
+   else if(data.type==='opponent_left'){
+    onlineMatched=false;
+    setOnlineStatus('Один из игроков отключился. Выбери режим, чтобы начать новый поиск.');
+
+    document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
+    closeOnlineConnection(false);
+   }
+   else if(data.type==='error'){
+    setOnlineStatus('Ошибка сервера: '+(data.message||'неизвестная ошибка'));
+   }
+});
 // Обычный запуск матча теперь выполняется после выбора режима.
 $('btnAgain').onclick=()=>{resultScreen.classList.add('hidden');stopMenuPhonk();startMatch()};
 $('btnMenu').onclick=()=>{resultScreen.classList.add('hidden');running=false;stopGameMusic();menuScreen.classList.remove('hidden');startMenuPhonk();updateMyEloDisplay();renderLeaderboard('leaderboard');syncMusicButton()};
