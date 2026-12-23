@@ -13,6 +13,7 @@ const app = express();
 app.use(express.json({ limit: "10kb" }));
 
 const server = http.createServer(app);
+
 const wss = new WebSocketServer({
   server,
   path: "/ws",
@@ -20,6 +21,7 @@ const wss = new WebSocketServer({
 });
 
 const PORT = process.env.PORT || 10000;
+
 if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
   console.error("Не заданы настройки Supabase");
   process.exit(1);
@@ -73,6 +75,12 @@ function publicPlayer(player) {
   };
 }
 
+function send(ws, data) {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(data));
+  }
+}
+
 app.get("/", (req, res) => {
   res.json({
     status: "online",
@@ -88,7 +96,7 @@ app.get("/health", (req, res) => {
 // Регистрация нового игрока
 app.post("/api/register", async (req, res) => {
   try {
-    const nickname = normalizeName(req.body.nickname);
+    const nickname = normalizeName(req.body?.nickname);
 
     if (!/^[\p{L}\p{N}_ -]{2,16}$/u.test(nickname)) {
       return res.status(400).json({
@@ -119,28 +127,31 @@ app.post("/api/register", async (req, res) => {
         });
       }
 
-      console.error("Supabase registration error:", error);
+      console.error("Registration error:", error);
+
       return res.status(500).json({
         error: "Не удалось создать игрока"
       });
     }
 
-    res.json({
+    return res.json({
       ok: true,
       token,
       player: publicPlayer(data)
     });
   } catch (error) {
     console.error("Registration error:", error);
-    res.status(500).json({ error: "Ошибка регистрации" });
+    return res.status(500).json({
+      error: "Ошибка регистрации"
+    });
   }
 });
 
-// Вход существующего игрока по нику и сохранённому ключу
+// Вход существующего игрока
 app.post("/api/login", async (req, res) => {
   try {
-    const nickname = normalizeName(req.body.nickname);
-    const token = String(req.body.token || "");
+    const nickname = normalizeName(req.body?.nickname);
+    const token = String(req.body?.token || "");
 
     if (!nickname || !/^[a-f0-9]{64}$/i.test(token)) {
       return res.status(400).json({
@@ -155,28 +166,35 @@ app.post("/api/login", async (req, res) => {
       .maybeSingle();
 
     if (error) {
-      console.error("Supabase login error:", error);
-      return res.status(500).json({ error: "Ошибка входа" });
+      console.error("Login error:", error);
+      return res.status(500).json({
+        error: "Ошибка входа"
+      });
     }
 
-    if (!data || !data.auth_token_hash ||
-        data.auth_token_hash !== hashToken(token)) {
+    if (
+      !data ||
+      !data.auth_token_hash ||
+      data.auth_token_hash !== hashToken(token)
+    ) {
       return res.status(401).json({
         error: "Ник или ключ игрока неверный"
       });
     }
 
-    res.json({
+    return res.json({
       ok: true,
       player: publicPlayer(data)
     });
   } catch (error) {
     console.error("Login error:", error);
-    res.status(500).json({ error: "Ошибка входа" });
+    return res.status(500).json({
+      error: "Ошибка входа"
+    });
   }
 });
 
-// Общий рейтинг игроков
+// Общий рейтинг
 app.get("/api/leaderboard", async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -193,39 +211,98 @@ app.get("/api/leaderboard", async (req, res) => {
       });
     }
 
-    res.json({ players: data || [] });
+    return res.json({
+      players: data || []
+    });
   } catch (error) {
     console.error("Leaderboard error:", error);
-    res.status(500).json({ error: "Ошибка рейтинга" });
+    return res.status(500).json({
+      error: "Ошибка рейтинга"
+    });
   }
 });
 
-function send(ws, data) {
-  if (ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify(data));
+// Проверка аккаунта для WebSocket
+async function authenticateSocket(ws, nickname, token) {
+  if (ws.player) {
+    send(ws, {
+      type: "error",
+      message: "Аккаунт уже подтверждён"
+    });
+    return;
   }
+
+  nickname = normalizeName(nickname);
+  token = String(token || "");
+
+  if (!nickname || !/^[a-f0-9]{64}$/i.test(token)) {
+    send(ws, {
+      type: "error",
+      message: "Неверные данные аккаунта"
+    });
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from("hockey_players")
+    .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses")
+    .eq("nickname_key", nicknameKey(nickname))
+    .maybeSingle();
+
+  if (error) {
+    console.error("WebSocket auth error:", error);
+    send(ws, {
+      type: "error",
+      message: "Ошибка проверки аккаунта"
+    });
+    return;
+  }
+
+  if (
+    !data ||
+    !data.auth_token_hash ||
+    data.auth_token_hash !== hashToken(token)
+  ) {
+    send(ws, {
+      type: "error",
+      message: "Не удалось подтвердить аккаунт"
+    });
+    return;
+  }
+
+  ws.player = publicPlayer(data);
+
+  send(ws, {
+    type: "authenticated",
+    player: ws.player
+  });
 }
 
 function removeFromQueues(ws) {
   for (const mode of Object.keys(queues)) {
-    queues[mode] = queues[mode].filter(p => p !== ws);
+    queues[mode] = queues[mode].filter(player => player !== ws);
   }
 }
 
 function leaveRoom(ws) {
   const roomId = playerRooms.get(ws);
+
   if (!roomId) return;
 
   playerRooms.delete(ws);
 
   const room = rooms.get(roomId);
+
   if (!room) return;
 
-  room.players = room.players.filter(p => p !== ws);
+  room.players = room.players.filter(player => player !== ws);
 
   for (const player of room.players) {
     playerRooms.delete(player);
-    send(player, { type: "opponent_left" });
+
+    send(player, {
+      type: "opponent_left"
+    });
   }
 
   rooms.delete(roomId);
@@ -237,6 +314,14 @@ function removePlayer(ws) {
 }
 
 function joinQueue(ws, mode) {
+  if (!ws.player) {
+    send(ws, {
+      type: "error",
+      message: "Сначала войди в свой аккаунт"
+    });
+    return;
+  }
+
   if (!MODES[mode]) {
     send(ws, {
       type: "error",
@@ -262,8 +347,12 @@ function joinQueue(ws, mode) {
 
   if (queue.length < needed) return;
 
-  const players = queue.splice(0, needed)
-    .filter(p => p.readyState === WebSocket.OPEN);
+  const players = queue
+    .splice(0, needed)
+    .filter(player =>
+      player.readyState === WebSocket.OPEN &&
+      player.player
+    );
 
   if (players.length < needed) return;
 
@@ -286,6 +375,10 @@ function joinQueue(ws, mode) {
       mode,
       playerIndex: index,
       playersCount: players.length,
+      nickname: player.player.nickname,
+      opponents: players
+        .filter(other => other !== player)
+        .map(other => other.player.nickname),
       team: index < needed / 2 ? "blue" : "red"
     });
   });
@@ -294,15 +387,19 @@ function joinQueue(ws, mode) {
 wss.on("connection", ws => {
   ws.isAlive = true;
   ws.lastMessage = 0;
+  ws.player = null;
 
-  send(ws, { type: "connected" });
+  send(ws, {
+    type: "connected"
+  });
 
   ws.on("pong", () => {
     ws.isAlive = true;
   });
 
-  ws.on("message", raw => {
+  ws.on("message", async raw => {
     if (Date.now() - ws.lastMessage < 5) return;
+
     ws.lastMessage = Date.now();
 
     let data;
@@ -319,44 +416,97 @@ wss.on("connection", ws => {
 
     if (!data || typeof data.type !== "string") return;
 
-    if (data.type === "join") {
-      joinQueue(ws, data.mode);
-      return;
-    }
+    try {
+      // Авторизация
+      if (data.type === "auth") {
+        await authenticateSocket(ws, data.nickname, data.token);
+        return;
+      }
 
-    if (data.type === "leave") {
-      removePlayer(ws);
-      send(ws, { type: "left_queue" });
-      return;
-    }
+      // Все остальные игровые команды требуют авторизации
+      if (!ws.player) {
+        send(ws, {
+          type: "error",
+          message: "Сначала войди в свой аккаунт"
+        });
+        return;
+      }
 
-    if (data.type === "game") {
-      const roomId = playerRooms.get(ws);
-      const room = roomId && rooms.get(roomId);
+      // Поиск соперника
+      if (data.type === "join") {
+        joinQueue(ws, data.mode);
+        return;
+      }
 
-      if (!room) return;
+      // Выход из поиска или матча
+      if (data.type === "leave") {
+        removePlayer(ws);
 
-      const message = JSON.stringify({
-        type: "game",
-        playerIndex: room.players.indexOf(ws),
-        payload: data.payload
+        send(ws, {
+          type: "left_queue"
+        });
+        return;
+      }
+
+      // Передача игровых данных соперникам
+      if (data.type === "game") {
+        const roomId = playerRooms.get(ws);
+        const room = roomId && rooms.get(roomId);
+
+        if (!room) return;
+
+        if (
+          typeof data.payload === "undefined" ||
+          data.payload === null
+        ) {
+          return;
+        }
+
+        const message = JSON.stringify({
+          type: "game",
+          playerIndex: room.players.indexOf(ws),
+          nickname: ws.player.nickname,
+          payload: data.payload
+        });
+
+        for (const player of room.players) {
+          if (
+            player !== ws &&
+            player.readyState === WebSocket.OPEN
+          ) {
+            player.send(message);
+          }
+        }
+
+        return;
+      }
+
+      send(ws, {
+        type: "error",
+        message: "Неизвестная команда"
       });
 
-      for (const player of room.players) {
-        if (
-          player !== ws &&
-          player.readyState === WebSocket.OPEN
-        ) {
-          player.send(message);
-        }
-      }
+    } catch (error) {
+      console.error("WebSocket message error:", error);
+
+      send(ws, {
+        type: "error",
+        message: "Ошибка обработки сообщения"
+      });
     }
   });
 
-  ws.on("close", () => removePlayer(ws));
-  ws.on("error", () => removePlayer(ws));
+  ws.on("close", () => {
+    removePlayer(ws);
+  });
+
+  ws.on("error", error => {
+    console.error("WebSocket error:", error);
+    removePlayer(ws);
+  });
 });
 
+// Проверка соединений
 const heartbeat = setInterval(() => {
   wss.clients.forEach(ws => {
     if (!ws.isAlive) {
@@ -369,8 +519,12 @@ const heartbeat = setInterval(() => {
   });
 }, 30000);
 
-wss.on("close", () => clearInterval(heartbeat));
+wss.on("close", () => {
+  clearInterval(heartbeat);
+});
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log("MEM-HOCKEY server started on port " + PORT);
+  console.log(
+    "MEM-HOCKEY server started on port " + PORT
+  );
 });
