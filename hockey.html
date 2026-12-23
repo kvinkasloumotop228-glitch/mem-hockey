@@ -1245,6 +1245,70 @@ applyControlPositions();
   window.addEventListener('touchstart', requestLandscape, {once:true, passive:true});
 })();
 
+// Кнопки регистрации и входа
+const loginNicknameInput = document.getElementById('loginNickname');
+const accountStatus = document.getElementById('accountStatus');
+const btnRegister = document.getElementById('btnRegister');
+const btnLogin = document.getElementById('btnLogin');
+const btnEnter = document.getElementById('btnEnter');
+
+function setAccountStatus(message) {
+  accountStatus.textContent = message;
+}
+
+loginNicknameInput.value = currentName;
+
+btnRegister.addEventListener('click', async () => {
+  const nickname = loginNicknameInput.value.trim();
+
+  if (nickname.length < 2) {
+    setAccountStatus('Ник должен содержать минимум 2 символа.');
+    return;
+  }
+
+  btnRegister.disabled = true;
+  btnLogin.disabled = true;
+  setAccountStatus('Создаём аккаунт...');
+
+  try {
+    await registerAccount(nickname);
+    loginNicknameInput.value = currentName;
+    btnEnter.disabled = false;
+    btnEnter.style.opacity = '1';
+    setAccountStatus('Аккаунт создан! Теперь нажми «ВОЙТИ В ИГРУ».');
+  } catch (error) {
+    setAccountStatus(error.message);
+  } finally {
+    btnRegister.disabled = false;
+    btnLogin.disabled = false;
+  }
+});
+
+btnLogin.addEventListener('click', async () => {
+  const nickname = loginNicknameInput.value.trim();
+
+  if (nickname.length < 2) {
+    setAccountStatus('Введи свой ник.');
+    return;
+  }
+
+  btnRegister.disabled = true;
+  btnLogin.disabled = true;
+  setAccountStatus('Входим в аккаунт...');
+
+  try {
+    await loginAccount(nickname);
+    btnEnter.disabled = false;
+    btnEnter.style.opacity = '1';
+    setAccountStatus('Вход выполнен! Нажми «ВОЙТИ В ИГРУ».');
+  } catch (error) {
+    setAccountStatus(error.message);
+  } finally {
+    btnRegister.disabled = false;
+    btnLogin.disabled = false;
+  }
+});
+   
 resetPuck(0);loop();syncMusicButton();
 </script>
 </body>
