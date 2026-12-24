@@ -889,7 +889,8 @@ function renderShop(){
 }
 renderSkins();renderShop();$('selectedSkinPreview').innerHTML=`${selectedSkin.emoji} <span>${selectedSkin.name}</span>`;
 
-let sensitivity=.85,difficulty='normal',running=false,scoreP=0,scoreAI=0,matchEnded=false,botShootCooldown=0;
+const sensitivity=.85;
+let difficulty='normal',running=false,scoreP=0,scoreAI=0,matchEnded=false,botShootCooldown=0;
 const WIN_SCORE=5,GOAL_WIDTH=120,GOAL_DEPTH=28,PLAYER_R=18,PUCK_R=10,FRICTION=.985,MAX_SPEED=11;
 const DIFF={easy:{speed:.26,maxSpeed:3.6,reaction:.50,shootChance:.03},normal:{speed:.38,maxSpeed:4.8,reaction:.75,shootChance:.06},hard:{speed:.50,maxSpeed:6,reaction:.92,shootChance:.095}};
 const keys={};let joyX=0,joyY=0;
