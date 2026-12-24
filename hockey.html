@@ -1360,7 +1360,8 @@ function loop(){
   updatePuck();
   if(running){const d=DIFF[difficulty];if(botShootCooldown>0)botShootCooldown--;for(const b of bots){const side=b.teamSide||1,team=side===-1?[player,...teammateBots]:opponentBots;let closest=team[0],cd=Infinity;for(const mate of team){const md=Math.hypot(puck.x-mate.x,puck.y-mate.y);if(md<cd){cd=md;closest=mate}}if(closest!==b)continue;const dist=Math.hypot(puck.x-b.x,puck.y-b.y);if(dist<PLAYER_R+PUCK_R+22&&botShootCooldown===0&&Math.random()<d.shootChance*2.2){const goalX=side===-1?W:0,angle=Math.atan2(H/2-puck.y,goalX-puck.x),power=7.4+Math.random()*2.1+(difficulty==='hard'?1.1:0);puck.vx=Math.cos(angle)*power+b.vx*.25;puck.vy=Math.sin(angle)*power+b.vy*.25;botShootCooldown=24;playHitSound();break}}}
  }
- drawRink();drawPlayer(player,true);for(const b of [...teammateBots,...opponentBots])drawPlayer(b,false);drawPuck();requestAnimationFrame(loop);
+ drawRink();drawPlayer(player,true);for(const b of [...teammateBots,...opponentBots])drawPlayer(b,false);drawPuck();
+ requestAnimationFrame(loop);
 }
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(running)tryShoot()}if(e.code==='Escape'&&running)showResult(true)});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
