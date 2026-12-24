@@ -896,11 +896,6 @@ const DIFF={easy:{speed:.26,maxSpeed:3.6,reaction:.50,shootChance:.03},normal:{s
 const keys={};let joyX=0,joyY=0;
 function setDifficulty(d){difficulty=d;document.querySelectorAll('.diff-btn').forEach(b=>b.classList.toggle('active',b.dataset.diff===d))}
 document.querySelectorAll('.diff-btn').forEach(b=>b.addEventListener('click',()=>setDifficulty(b.dataset.diff)));
-function bindSensSlider(sid,vid){
- const sl=$(sid),val=$(vid);
- sl.addEventListener('input',()=>{sensitivity=Number(sl.value)/100;val.textContent=sl.value+'%';const other=sid==='sensSlider'?'sensSlider2':'sensSlider',ov=sid==='sensSlider'?'sensVal2':'sensVal';$(other).value=sl.value;$(ov).textContent=sl.value+'%'});
-}
-bindSensSlider('sensSlider','sensVal');bindSensSlider('sensSlider2','sensVal2');
 
 let audioCtx=null,gameMusicOn=true,menuPhonkOn=true;
 // Две композиции, которые уже находятся в папке игры.
