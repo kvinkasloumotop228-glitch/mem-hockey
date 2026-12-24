@@ -361,6 +361,39 @@ body.match-active #snowfall{display:block;opacity:.24}
 }
 
 #btnBots,#btnOnline{display:none!important}
+  /* Чёрный текст на экране загрузки и входа */
+#loadingScreen {
+  color: #000000;
+}
+
+#loadingScreen .loading-title,
+#loadingScreen .loading-sub {
+  color: #000000;
+  text-shadow: none;
+  font-weight: 900;
+}
+
+#loadingScreen > div[style*="width:min(320px"] {
+  color: #000000;
+}
+
+#loginNickname {
+  color: #000000 !important;
+}
+
+#loginNickname::placeholder {
+  color: #333333 !important;
+  opacity: 1;
+}
+
+#accountStatus {
+  color: #000000 !important;
+}
+
+#loadingScreen .note {
+  color: #000000 !important;
+  opacity: 1;
+}
 </style>
 </head>
 <body>
