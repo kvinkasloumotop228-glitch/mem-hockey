@@ -117,6 +117,7 @@ body.match-active #snowfall{display:block;opacity:.24}
 .showcase-heading small{display:block;color:#b9f4e9;font-size:.82rem;font-weight:500;letter-spacing:0;margin-top:5px}
 .showcase-grid{width:min(1100px,100%);margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .showcase-card{min-height:150px;padding:18px 12px;border-radius:18px;border:1px solid #ffe1968a;background:linear-gradient(145deg,#ffffff20,#071c2dcc);color:#fff;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 10px 28px #0005;transition:transform .18s,border-color .18s,background .18s;font:inherit;text-align:center}
+.showcase-card.active{border:3px solid #ffe08a;background:linear-gradient(145deg,#ffe08a40,#12433dcc);box-shadow:0 0 0 2px #ffe08a55,0 0 22px #ffe08a66;transform:translateY(-3px)}
 .showcase-card:hover{transform:translateY(-5px);border-color:#ffe08a;background:linear-gradient(145deg,#ffffff30,#12433dcc)}
 .showcase-card strong{font-size:clamp(.78rem,1.1vw,1rem);letter-spacing:.5px}
 .showcase-card small{font-size:.76rem;line-height:1.35;color:#c5e9e4}
@@ -538,6 +539,7 @@ body.match-active #snowfall{display:block;opacity:.24}
     </div>
     <a class="menu-btn telegram-main" href="https://t.me/hockey_mem1" target="_blank" rel="noopener noreferrer">✈️ ПЕРЕЙТИ В ТГК</a>
     <button class="menu-btn secondary" id="btnNewsBack">← НАЗАД В ВИТРИНУ</button>
+  </div>
 </div>
 <div class="overlay hidden festive-bg" id="topScreen">
   <div class="menu-box festive-box shop-screen-box top-screen-box">
@@ -892,7 +894,7 @@ renderSkins();renderShop();$('selectedSkinPreview').innerHTML=`${selectedSkin.em
 const sensitivity=.85;
 let difficulty='normal',running=false,scoreP=0,scoreAI=0,matchEnded=false,botShootCooldown=0;
 const WIN_SCORE=5,GOAL_WIDTH=120,GOAL_DEPTH=28,PLAYER_R=18,PUCK_R=10,FRICTION=.985,MAX_SPEED=11;
-const DIFF={easy:{speed:.26,maxSpeed:3.6,reaction:.50,shootChance:.03},normal:{speed:.38,maxSpeed:4.8,reaction:.75,shootChance:.06},hard:{speed:.50,maxSpeed:6,reaction:.92,shootChance:.095}};
+const DIFF={easy:{speed:.24,maxSpeed:3.4,reaction:.46,shootChance:.025},normal:{speed:.32,maxSpeed:4.2,reaction:.64,shootChance:.045},hard:{speed:.50,maxSpeed:6,reaction:.92,shootChance:.095}};
 const keys={};let joyX=0,joyY=0;
 function setDifficulty(d){difficulty=d;document.querySelectorAll('.diff-btn').forEach(b=>b.classList.toggle('active',b.dataset.diff===d))}
 document.querySelectorAll('.diff-btn').forEach(b=>b.addEventListener('click',()=>setDifficulty(b.dataset.diff)));
@@ -1026,8 +1028,27 @@ $('btnChooseBots').onclick=()=>{$('playChoiceScreen').classList.add('hidden');$(
 $('btnChooseOnline').onclick=()=>{$('playChoiceScreen').classList.add('hidden');$('onlineModeScreen').classList.remove('hidden');$('onlineStatus').textContent='Выбери формат: 1 на 1, 2 на 2 или 3 на 3.'};
 $('btnBots').onclick=()=>{$('btnChooseBots').click()};
 $('btnBotBack').onclick=()=>{$('botModeScreen').classList.add('hidden');$('playChoiceScreen').classList.remove('hidden')};
-document.querySelectorAll('[data-bot-mode]').forEach(btn=>btn.addEventListener('click',()=>{selectedBotMode=Number(btn.dataset.botMode);document.querySelectorAll('[data-bot-mode]').forEach(b=>{b.classList.toggle('active',b===btn);});$('botModeStatus').textContent=`${selectedBotMode} на ${selectedBotMode}: ты + ${selectedBotMode-1} бот(а) против ${selectedBotMode} ботов.`;}));
-document.querySelectorAll('[data-bot-diff]').forEach(btn=>btn.addEventListener('click',()=>{selectedBotDifficulty=btn.dataset.botDiff;document.querySelectorAll('[data-bot-diff]').forEach(b=>b.classList.toggle('active',b===btn));setDifficulty(selectedBotDifficulty)}));
+function updateBotModeSelection(mode){
+ selectedBotMode=Math.max(1,Math.min(3,Number(mode)||1));
+ document.querySelectorAll('[data-bot-mode]').forEach(b=>{
+  const selected=Number(b.dataset.botMode)===selectedBotMode;
+  b.classList.toggle('active',selected);
+  b.setAttribute('aria-pressed',String(selected));
+ });
+ $('botModeStatus').textContent=selectedBotMode===1
+  ? 'Выбран режим 1 на 1: ты против одного бота.'
+  : `Выбран режим ${selectedBotMode} на ${selectedBotMode}: ты + ${selectedBotMode-1} союзн. бот(а) против ${selectedBotMode} соперников.`;
+}
+document.querySelectorAll('[data-bot-mode]').forEach(btn=>btn.addEventListener('click',()=>updateBotModeSelection(btn.dataset.botMode)));
+updateBotModeSelection(selectedBotMode);
+document.querySelectorAll('[data-bot-diff]').forEach(btn=>btn.addEventListener('click',()=>{
+ selectedBotDifficulty=btn.dataset.botDiff;
+ document.querySelectorAll('[data-bot-diff]').forEach(b=>{
+  const selected=b===btn;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
+ });
+ setDifficulty(selectedBotDifficulty);
+ $('botModeStatus').textContent+=` Сложность: ${btn.textContent.trim().toLowerCase()}.`;
+}));
 $('btnStartBotMatch').onclick=()=>{try{currentName=normalizeName(playerNameInput.value);playerNameInput.value=currentName;safeStorage.set('hockey_last_name',currentName);updateMyEloDisplay();setDifficulty(selectedBotDifficulty);stopMenuPhonk();startMatch();}catch(err){console.error('Не удалось запустить матч с ботами:',err);$('botModeStatus').textContent='Ошибка запуска. Обнови страницу и попробуй ещё раз.';$('botModeScreen').classList.remove('hidden');}};
 $('btnOnline').onclick=()=>{$('btnChooseOnline').click()};
 let onlineSocket=null, onlineSearching=false, onlineMatched=false;
@@ -1201,10 +1222,24 @@ function resumeMatch(){
 }
 $('btnContinue').onclick=resumeMatch;
 function checkWin(){if(!matchEnded&&(scoreP>=WIN_SCORE||scoreAI>=WIN_SCORE)){running=false;setTimeout(()=>showResult(false),900)}}
+function constrainSkaterToRink(p){
+ const minX=PLAYER_R+10,maxX=W-PLAYER_R-10,minY=PLAYER_R+10,maxY=H-PLAYER_R-10;
+ if(p.x<minX){p.x=minX;if(p.vx<0)p.vx=0}
+ else if(p.x>maxX){p.x=maxX;if(p.vx>0)p.vx=0}
+ if(p.y<minY){p.y=minY;if(p.vy<0)p.vy=0}
+ else if(p.y>maxY){p.y=maxY;if(p.vy>0)p.vy=0}
+}
 function collidePlayers(a,b){
  const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),min=PLAYER_R*2;
- if(dist<min&&dist>.01){const nx=dx/dist,ny=dy/dist,overlap=min-dist;a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;
- const dvx=a.vx-b.vx,dvy=a.vy-b.vy,dot=dvx*nx+dvy*ny;if(dot>0){a.vx-=dot*.8*nx;a.vy-=dot*.8*ny;b.vx+=dot*.8*nx;b.vy+=dot*.8*ny}}
+ if(dist<min&&dist>.01){
+  const nx=dx/dist,ny=dy/dist,overlap=min-dist;
+  a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;
+  b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;
+  const dvx=a.vx-b.vx,dvy=a.vy-b.vy,dot=dvx*nx+dvy*ny;
+  if(dot>0){a.vx-=dot*.8*nx;a.vy-=dot*.8*ny;b.vx+=dot*.8*nx;b.vy+=dot*.8*ny}
+  // Collision separation can push a skater beyond the rink edge.
+  constrainSkaterToRink(a);constrainSkaterToRink(b);
+ }
 }
 function movePlayer(p,isAI){
  let ax=0,ay=0;const d=DIFF[difficulty];
@@ -1234,7 +1269,12 @@ function movePlayer(p,isAI){
  }
  p.vx+=ax;p.vy+=ay;const max=isAI?d.maxSpeed:player.maxSpeed*(.7+Math.min(sensitivity,1.2)*.55),speed=Math.hypot(p.vx,p.vy);
  if(speed>max){p.vx=p.vx/speed*max;p.vy=p.vy/speed*max}
- p.vx*=.89;p.vy*=.89;p.x+=p.vx;p.y+=p.vy;p.x=Math.max(PLAYER_R+10,Math.min(W-PLAYER_R-10,p.x));p.y=Math.max(PLAYER_R+10,Math.min(H-PLAYER_R-10,p.y));
+ p.vx*=.89;p.vy*=.89;p.x+=p.vx;p.y+=p.vy;
+ const minX=PLAYER_R+10,maxX=W-PLAYER_R-10,minY=PLAYER_R+10,maxY=H-PLAYER_R-10;
+ if(p.x<minX){p.x=minX;if(p.vx<0)p.vx=0}
+ else if(p.x>maxX){p.x=maxX;if(p.vx>0)p.vx=0}
+ if(p.y<minY){p.y=minY;if(p.vy<0)p.vy=0}
+ else if(p.y>maxY){p.y=maxY;if(p.vy>0)p.vy=0}
 }
 function tryShoot(){
  const dx=puck.x-player.x,dy=puck.y-player.y,dist=Math.hypot(dx,dy);
@@ -1356,7 +1396,7 @@ function loop(){
   for(const b of bots)movePlayer(b,true);
   const skaters=[player,...bots];
   for(let i=0;i<skaters.length;i++)for(let j=i+1;j<skaters.length;j++)collidePlayers(skaters[i],skaters[j]);
-  for(const b of skaters)collidePlayerPuck(b);
+  for(const b of skaters){collidePlayerPuck(b);constrainSkaterToRink(b)}
   updatePuck();
   if(running){const d=DIFF[difficulty];if(botShootCooldown>0)botShootCooldown--;for(const b of bots){const side=b.teamSide||1,team=side===-1?[player,...teammateBots]:opponentBots;let closest=team[0],cd=Infinity;for(const mate of team){const md=Math.hypot(puck.x-mate.x,puck.y-mate.y);if(md<cd){cd=md;closest=mate}}if(closest!==b)continue;const dist=Math.hypot(puck.x-b.x,puck.y-b.y);if(dist<PLAYER_R+PUCK_R+22&&botShootCooldown===0&&Math.random()<d.shootChance*2.2){const goalX=side===-1?W:0,angle=Math.atan2(H/2-puck.y,goalX-puck.x),power=7.4+Math.random()*2.1+(difficulty==='hard'?1.1:0);puck.vx=Math.cos(angle)*power+b.vx*.25;puck.vy=Math.sin(angle)*power+b.vy*.25;botShootCooldown=24;playHitSound();break}}}
  }
