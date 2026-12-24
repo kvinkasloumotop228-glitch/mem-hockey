@@ -1484,13 +1484,14 @@ applyControlPositions();
 })();
 
 resetPuck(0);loop();syncMusicButton();
-  // Исправление начального экрана
+  // Начальный экран: показываем загрузку и вход, меню пока скрыто
 document.querySelectorAll('.overlay').forEach(screen => {
   screen.classList.add('hidden');
 });
 
 document.getElementById('resultScreen')?.classList.add('hidden');
-document.getElementById('menuScreen')?.classList.remove('hidden');
+document.getElementById('menuScreen')?.classList.add('hidden');
+document.getElementById('loadingScreen')?.classList.remove('hidden');
 </script>
 </body>
 </html>
