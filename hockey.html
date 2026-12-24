@@ -417,11 +417,11 @@ body.match-active #snowfall{display:block;opacity:.24}
       style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:2px solid #fff;font-size:18px;text-align:center;"
     >
 
-    <button class="menu-btn" id="btnRegister" style="margin-top:12px;width:100%;">
+    <button class="menu-btn" id="btnRegister" type="button" style="margin-top:12px;width:100%;">
       🆕 СОЗДАТЬ АККАУНТ
     </button>
 
-    <button class="menu-btn" id="btnLogin" style="margin-top:8px;width:100%;">
+    <button class="menu-btn" id="btnLogin" type="button" style="margin-top:8px;width:100%;">
       🔑 ВОЙТИ В АККАУНТ
     </button>
 
@@ -429,7 +429,7 @@ body.match-active #snowfall{display:block;opacity:.24}
       Введи ник и выбери действие
     </div>
 
-    <button class="menu-btn" id="btnEnter" disabled style="margin-top:12px;width:100%;opacity:0.5;">
+    <button class="menu-btn" id="btnEnter" type="button" disabled style="margin-top:12px;width:100%;opacity:0.5;">
       🎄 ВОЙТИ В ИГРУ
     </button>
   </div>
@@ -720,6 +720,72 @@ async function loginAccount(nickname){
 
  return data.player;
 }
+
+// Кнопки регистрации и входа
+const loginNicknameInput = document.getElementById('loginNickname');
+const accountStatus = document.getElementById('accountStatus');
+const btnRegister = document.getElementById('btnRegister');
+const btnLogin = document.getElementById('btnLogin');
+const btnEnter = document.getElementById('btnEnter');
+
+function setAccountStatus(message) {
+  accountStatus.textContent = message;
+}
+
+loginNicknameInput.value = currentName;
+
+btnRegister.addEventListener('click', async () => {
+  console.log('КНОПКА РЕГИСТРАЦИИ НАЖАТА');
+
+  const nickname = loginNicknameInput.value.trim();
+
+  if (nickname.length < 2) {
+    setAccountStatus('Ник должен содержать минимум 2 символа.');
+    return;
+  }
+
+  btnRegister.disabled = true;
+  btnLogin.disabled = true;
+  setAccountStatus('Создаём аккаунт...');
+
+  try {
+    await registerAccount(nickname);
+    loginNicknameInput.value = currentName;
+    btnEnter.disabled = false;
+    btnEnter.style.opacity = '1';
+    setAccountStatus('Аккаунт создан! Теперь нажми «ВОЙТИ В ИГРУ».');
+  } catch (error) {
+    setAccountStatus(error.message);
+  } finally {
+    btnRegister.disabled = false;
+    btnLogin.disabled = false;
+  }
+});
+
+btnLogin.addEventListener('click', async () => {
+  const nickname = loginNicknameInput.value.trim();
+
+  if (nickname.length < 2) {
+    setAccountStatus('Введи свой ник.');
+    return;
+  }
+
+  btnRegister.disabled = true;
+  btnLogin.disabled = true;
+  setAccountStatus('Входим в аккаунт...');
+
+  try {
+    await loginAccount(nickname);
+    btnEnter.disabled = false;
+    btnEnter.style.opacity = '1';
+    setAccountStatus('Вход выполнен! Нажми «ВОЙТИ В ИГРУ».');
+  } catch (error) {
+    setAccountStatus(error.message);
+  } finally {
+    btnRegister.disabled = false;
+    btnLogin.disabled = false;
+  }
+});
 
 async function loadGlobalLeaderboard(){
  try{
@@ -1383,72 +1449,6 @@ applyControlPositions();
   window.addEventListener('touchstart', requestLandscape, {once:true, passive:true});
 })();
 
-// Кнопки регистрации и входа
-const loginNicknameInput = document.getElementById('loginNickname');
-const accountStatus = document.getElementById('accountStatus');
-const btnRegister = document.getElementById('btnRegister');
-const btnLogin = document.getElementById('btnLogin');
-const btnEnter = document.getElementById('btnEnter');
-
-function setAccountStatus(message) {
-  accountStatus.textContent = message;
-}
-
-loginNicknameInput.value = currentName;
-
-btnRegister.addEventListener('click', async () => {
-  console.log('КНОПКА РЕГИСТРАЦИИ НАЖАТА');
-
-  const nickname = loginNicknameInput.value.trim();
-
-  if (nickname.length < 2) {
-    setAccountStatus('Ник должен содержать минимум 2 символа.');
-    return;
-  }
-
-  btnRegister.disabled = true;
-  btnLogin.disabled = true;
-  setAccountStatus('Создаём аккаунт...');
-
-  try {
-    await registerAccount(nickname);
-    loginNicknameInput.value = currentName;
-    btnEnter.disabled = false;
-    btnEnter.style.opacity = '1';
-    setAccountStatus('Аккаунт создан! Теперь нажми «ВОЙТИ В ИГРУ».');
-  } catch (error) {
-    setAccountStatus(error.message);
-  } finally {
-    btnRegister.disabled = false;
-    btnLogin.disabled = false;
-  }
-});
-
-btnLogin.addEventListener('click', async () => {
-  const nickname = loginNicknameInput.value.trim();
-
-  if (nickname.length < 2) {
-    setAccountStatus('Введи свой ник.');
-    return;
-  }
-
-  btnRegister.disabled = true;
-  btnLogin.disabled = true;
-  setAccountStatus('Входим в аккаунт...');
-
-  try {
-    await loginAccount(nickname);
-    btnEnter.disabled = false;
-    btnEnter.style.opacity = '1';
-    setAccountStatus('Вход выполнен! Нажми «ВОЙТИ В ИГРУ».');
-  } catch (error) {
-    setAccountStatus(error.message);
-  } finally {
-    btnRegister.disabled = false;
-    btnLogin.disabled = false;
-  }
-});
-   
 resetPuck(0);loop();syncMusicButton();
 </script>
 </body>
