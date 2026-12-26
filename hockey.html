@@ -426,6 +426,66 @@ body.match-active #snowfall{z-index:4}
 #rotatePrompt button{border:0;border-radius:14px;padding:14px 22px;background:#ffcf45;color:#17263b;font-size:16px;font-weight:900}
 @keyframes rotatePhone{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
 @media (orientation:portrait) and (max-width:900px) and (pointer:coarse){#rotatePrompt{display:flex}}
+
+/* Адаптация всех экранов телефона: компактно, без наложений и «кучи». */
+@media (max-width: 900px) and (orientation: landscape) {
+  #menuScreen { overflow-y:auto !important; }
+  #menuScreen .menu-box.festive-box {
+    display:grid !important;
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr) !important;
+    grid-template-rows:auto auto auto auto minmax(0,1fr) auto !important;
+    grid-template-areas:
+      "garland garland"
+      "title title"
+      "subtitle subtitle"
+      "stats stats"
+      "settings showcase"
+      "footer footer" !important;
+    align-content:start !important;
+    align-items:start !important;
+    gap:6px 12px !important;
+    height:auto !important;
+    min-height:100dvh !important;
+    padding:8px 12px !important;
+    overflow:visible !important;
+  }
+  #menuScreen .garland { grid-area:garland !important; font-size:14px !important; margin:0 !important; }
+  #menuScreen h2 { grid-area:title !important; font-size:clamp(18px,4vh,26px) !important; margin:0 !important; }
+  #menuScreen > .menu-box > .subtitle { grid-area:subtitle !important; font-size:11px !important; margin:0 !important; }
+  #menuScreen .menu-stats { grid-area:stats !important; margin:0 auto !important; }
+  #menuScreen .menu-settings-column { grid-area:settings !important; width:100% !important; gap:6px !important; }
+  #menuScreen .menu-settings-column .mellstroy-photo-block { display:none !important; }
+  #menuScreen .menu-showcase-column { grid-area:showcase !important; width:100% !important; min-width:0 !important; }
+  #menuScreen .showcase-heading { margin:0 0 5px !important; font-size:13px !important; }
+  #menuScreen .showcase-heading small { font-size:10px !important; }
+  #menuScreen .showcase-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:6px !important; }
+  #menuScreen .showcase-card { min-height:64px !important; padding:6px !important; gap:3px !important; }
+  #menuScreen .showcase-icon { font-size:20px !important; }
+  #menuScreen .showcase-card strong { font-size:10px !important; }
+  #menuScreen .showcase-card small { font-size:9px !important; }
+  #menuScreen .showcase-play { min-height:72px !important; }
+  #menuScreen .showcase-music-toggle { grid-area:footer !important; margin:4px auto 0 !important; }
+  #menuScreen .note { grid-area:footer !important; display:none !important; }
+  .overlay:not(#menuScreen) { padding:10px !important; overflow-y:auto !important; }
+  .overlay:not(#menuScreen) .menu-box,
+  .overlay:not(#menuScreen) .top-screen-box,
+  .overlay:not(#menuScreen) .shop-screen-box,
+  .overlay:not(#menuScreen) .showcase-news-box {
+    width:min(760px,96vw) !important;
+    max-width:96vw !important;
+    max-height:94dvh !important;
+    padding:12px !important;
+    overflow-y:auto !important;
+  }
+}
+@media (max-width: 600px) and (orientation: landscape) {
+  #menuScreen .menu-box.festive-box { grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr) !important; }
+  #menuScreen .menu-section { margin:3px 0 !important; }
+  #menuScreen .menu-section label { font-size:10px !important; }
+  #menuScreen .showcase-card { min-height:56px !important; }
+  #menuScreen .showcase-play { min-height:62px !important; }
+}
+
 </style>
 </head>
 <body>
