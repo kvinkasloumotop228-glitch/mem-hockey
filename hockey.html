@@ -1369,7 +1369,7 @@ $('btnMenu').onclick=()=>{if(onlineMatch.active){closeOnlineConnection();onlineM
 const goalMemesYou=['ГОООЛ!!! КРАСАВА 🔥','ЭТО БАЗА','ЖЁСТКО ЗАЛЕТЕЛО','ИЗИ КАТКА','НУ ТЫ И МОНСТР','ПРОСТО РАЗНЁС','ВОТ ЭТО МОМЕНТ','ДОМИНИРОВАНИЕ'];
 const goalMemesAI=['Бот затащил...','Ну бывает','Откинуло','Жёсткий бот сегодня','Не повезло','Соперник в ударе'];
 const randomPhrase=a=>a[Math.floor(Math.random()*a.length)];
-function updateScore(){scoreEl.textContent=onlineMatch.active&&onlineMatch.playerIndex===1?`${scoreAI} — ${scoreP}`:`${scoreP} — ${scoreAI}`}
+function updateScore(){const blue=onlineMatch.active&&onlineMatch.playerIndex>=onlineMatch.teamSize;scoreEl.textContent=blue?`${scoreAI} — ${scoreP}`:`${scoreP} — ${scoreAI}`}
 function resetPuck(dir){puck.x=W/2;puck.y=H/2;if(!dir){puck.vx=puck.vy=0}else{puck.vx=dir*(3.6+Math.random()*1.6);puck.vy=(Math.random()-.5)*4.2}}
 function startMatch(){
  // Закрываем все меню перед запуском, чтобы игровое поле не оставалось под оверлеем.
