@@ -416,9 +416,20 @@ body.match-active #mobileControls{position:fixed;z-index:8;inset:auto 0 12px 0;p
 body.match-active #mobileControls>*{pointer-events:auto}
 body.match-active #snowfall{z-index:4}
 @media(max-width:700px){body.match-active>h1{font-size:13px}body.match-active .player-hud{top:29px;font-size:10px}body.match-active .info{top:48px;font-size:10px}body.match-active #desktopHint{display:none}}
+
+/* На телефоне игра доступна только в горизонтальной ориентации. */
+#rotatePrompt{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 35%,#254d70,#101d32 75%);color:#fff;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Arial,sans-serif}
+#rotatePrompt .rotate-card{max-width:360px}
+#rotatePrompt .rotate-icon{font-size:76px;line-height:1.3;animation:rotatePhone 1.8s ease-in-out infinite}
+#rotatePrompt h2{font-size:25px;margin:14px 0 10px}
+#rotatePrompt p{font-size:16px;line-height:1.5;color:#dceeff;margin-bottom:20px}
+#rotatePrompt button{border:0;border-radius:14px;padding:14px 22px;background:#ffcf45;color:#17263b;font-size:16px;font-weight:900}
+@keyframes rotatePhone{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+@media (orientation:portrait) and (max-width:900px) and (pointer:coarse){#rotatePrompt{display:flex}}
 </style>
 </head>
 <body>
+<div id="rotatePrompt" role="dialog" aria-modal="true" aria-label="Поверните телефон горизонтально"><div class="rotate-card"><div class="rotate-icon">📱</div><h2>ПОВЕРНИ ТЕЛЕФОН</h2><p>Для игры в МЕМ-ХОККЕЙ нужен горизонтальный экран. Переверни телефон боком — и игра начнётся!</p><button id="rotateContinue" type="button">ПОНЯТНО</button></div></div>
 <canvas id="snowfall" aria-hidden="true"></canvas>
 <button class="music-btn" id="musicBtn" title="Музыка">🔊</button>
 <div class="overlay loading-screen" id="loadingScreen">
@@ -1684,25 +1695,29 @@ $('controlReset').onclick=()=>{localStorage.removeItem(CONTROL_POS_KEY);controlP
 $('btnContinue').addEventListener('click',()=>setControlEditMode(false));
 applyControlPositions();
 
-// На мобильных устройствах просим повернуть экран; поддержка зависит от браузера.
+// На телефонах показываем обязательную подсказку в портретной ориентации.
 (function mobileOrientationSupport(){
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia('(pointer: coarse)').matches;
-  if (!isMobile) return;
-  let requested = false;
+  if (!isMobile) { $('rotatePrompt').style.display='none'; return; }
+  const portraitQuery = window.matchMedia('(orientation: portrait)');
+  function updateOrientationPrompt(){
+    $('rotatePrompt').style.display = portraitQuery.matches ? 'flex' : 'none';
+  }
   async function requestLandscape(){
-    if (requested) return;
-    requested = true;
     try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
     } catch (_) {}
     try {
       if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
     } catch (_) {}
+    updateOrientationPrompt();
   }
-  window.addEventListener('pointerdown', requestLandscape, {once:true});
-  window.addEventListener('touchstart', requestLandscape, {once:true, passive:true});
+  $('rotateContinue').addEventListener('click', requestLandscape);
+  window.addEventListener('resize', updateOrientationPrompt);
+  window.addEventListener('orientationchange', updateOrientationPrompt);
+  if (portraitQuery.addEventListener) portraitQuery.addEventListener('change', updateOrientationPrompt);
+  else if (portraitQuery.addListener) portraitQuery.addListener(updateOrientationPrompt);
+  updateOrientationPrompt();
 })();
 
 resetPuck(0);loop();syncMusicButton();
