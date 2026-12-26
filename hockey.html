@@ -1174,7 +1174,8 @@ $('btnStartBotMatch').onclick=()=>{try{currentName=normalizeName(playerNameInput
 $('btnOnline').onclick=()=>{$('btnChooseOnline').click()};
 let onlineSocket=null, onlineSearching=false, onlineMatched=false;
 const ONLINE_SERVER='wss://mem-hockey.onrender.com/ws';
-const onlineMatch={active:false,host:false,playerIndex:-1,frame:0,lastInput:{ax:0,ay:0,shoot:false},shootWasDown:false,ended:false};
+const onlineMatch={active:false,host:false,playerIndex:-1,teamSize:1,players:[],inputs:{},frame:0,shootWasDown:{},ended:false};
+let onlineRemoteSkaters=[];
 function onlineSend(payload){if(onlineSocket&&onlineSocket.readyState===WebSocket.OPEN)onlineSocket.send(JSON.stringify({type:'game',payload}))}
 function onlineReadInput(){
  const ax=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyX*1.25;
@@ -1182,32 +1183,51 @@ function onlineReadInput(){
  const len=Math.hypot(ax,ay),scale=len>1?1/len:1;
  return {ax:ax*scale,ay:ay*scale,shoot:!!keys.Space};
 }
-function onlineMoveGuest(input){
+function onlineMoveSkater(sk,input,index){
  const spd=player.baseSpeed*sensitivity;
- ai.vx+=Math.max(-1,Math.min(1,input.ax||0))*spd;ai.vy+=Math.max(-1,Math.min(1,input.ay||0))*spd;
- const max=player.maxSpeed*(.7+Math.min(sensitivity,1.2)*.55),speed=Math.hypot(ai.vx,ai.vy);
- if(speed>max){ai.vx=ai.vx/speed*max;ai.vy=ai.vy/speed*max}
- ai.vx*=.89;ai.vy*=.89;ai.x+=ai.vx;ai.y+=ai.vy;constrainSkaterToRink(ai);
- if(input.shoot&&!onlineMatch.shootWasDown){const dx=puck.x-ai.x,dy=puck.y-ai.y,dist=Math.hypot(dx,dy);if(dist<PLAYER_R+PUCK_R+24){const power=8.2+Math.random()*2,angle=Math.atan2(dy,dx);puck.vx=Math.cos(angle)*power+ai.vx*.38;puck.vy=Math.sin(angle)*power+ai.vy*.38;playHitSound()}}
- onlineMatch.shootWasDown=!!input.shoot;
+ sk.vx+=Math.max(-1,Math.min(1,input.ax||0))*spd;sk.vy+=Math.max(-1,Math.min(1,input.ay||0))*spd;
+ const max=player.maxSpeed*(.7+Math.min(sensitivity,1.2)*.55),speed=Math.hypot(sk.vx,sk.vy);
+ if(speed>max){sk.vx=sk.vx/speed*max;sk.vy=sk.vy/speed*max}
+ sk.vx*=.89;sk.vy*=.89;sk.x+=sk.vx;sk.y+=sk.vy;constrainSkaterToRink(sk);
+ if(input.shoot&&!onlineMatch.shootWasDown[index]){
+  const dx=puck.x-sk.x,dy=puck.y-sk.y,dist=Math.hypot(dx,dy);
+  if(dist<PLAYER_R+PUCK_R+24){const power=8.2+Math.random()*2,angle=Math.atan2(dy,dx);puck.vx=Math.cos(angle)*power+sk.vx*.38;puck.vy=Math.sin(angle)*power+sk.vy*.38;playHitSound()}
+ }
+ onlineMatch.shootWasDown[index]=!!input.shoot;
 }
 function onlineSnapshot(ended=false){
  if(!onlineMatch.active||!onlineMatch.host)return;
- onlineSend({kind:'snapshot',p:{x:player.x,y:player.y,vx:player.vx,vy:player.vy},r:{x:ai.x,y:ai.y,vx:ai.vx,vy:ai.vy},puck:{x:puck.x,y:puck.y,vx:puck.vx,vy:puck.vy},scoreP,scoreAI,running,ended});
+ onlineSend({kind:'snapshot',players:onlineMatch.players.map(p=>({x:p.x,y:p.y,vx:p.vx,vy:p.vy})),puck:{x:puck.x,y:puck.y,vx:puck.vx,vy:puck.vy},scoreP,scoreAI,running,ended});
 }
 function onlineApplySnapshot(s){
- if(!onlineMatch.active||onlineMatch.host||!s||s.kind!=='snapshot'||!s.p||!s.r||!s.puck)return;
- const valid=o=>['x','y','vx','vy'].every(k=>Number.isFinite(o[k]));
- if(!valid(s.p)||!valid(s.r)||!valid(s.puck))return;
- Object.assign(ai,s.p);Object.assign(player,s.r);Object.assign(puck,s.puck);
+ if(!onlineMatch.active||onlineMatch.host||!s||s.kind!=='snapshot'||!Array.isArray(s.players)||!s.puck)return;
+ const valid=o=>o&&['x','y','vx','vy'].every(k=>Number.isFinite(o[k]));
+ if(s.players.length!==onlineMatch.players.length||!s.players.every(valid)||!valid(s.puck))return;
+ s.players.forEach((p,i)=>Object.assign(onlineMatch.players[i],p));
+ Object.assign(puck,s.puck);Object.assign(player,onlineMatch.players[onlineMatch.playerIndex]);
+ onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==onlineMatch.playerIndex);
  scoreP=Number(s.scoreP)||0;scoreAI=Number(s.scoreAI)||0;updateScore();running=!!s.running;
  if(s.ended&&!onlineMatch.ended){onlineMatch.ended=true;running=false;showResult(false)}
 }
 function startOnlineMatch(data){
- startMatch();onlineMatch.active=true;onlineMatch.host=data.playerIndex===0;onlineMatch.playerIndex=data.playerIndex;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.resultSent=false;onlineMatch.shootWasDown=false;onlineMatch.lastInput={ax:0,ay:0,shoot:false};
- teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b'});
- if(data.playerIndex===1){player.x=W-180;ai.x=180;ai.color='#4da3ff'}
- running=true;matchEnded=false;scoreP=scoreAI=0;updateScore();statusEl.textContent='Онлайн 1×1 · до '+WIN_SCORE+' голов';playerHud.textContent=currentName+' · онлайн';
+ startMatch();
+ const count=Number(data.playersCount)||Number(data.mode?.[0])*2||2;
+ onlineMatch.active=true;onlineMatch.host=data.playerIndex===0;onlineMatch.playerIndex=data.playerIndex;
+ onlineMatch.teamSize=count/2;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.resultSent=false;
+ onlineMatch.shootWasDown={};onlineMatch.inputs={};
+ const colors=['#4da3ff','#ff6b6b','#36b878','#f0a33a','#9b70d6','#e36a9b'];
+ onlineMatch.players=Array.from({length:count},(_,i)=>({
+  x:i<onlineMatch.teamSize?180:W-180,
+  y:H*((i%onlineMatch.teamSize+1)/(onlineMatch.teamSize+1)),vx:0,vy:0,
+  color:colors[i%colors.length],accent:'#fff',faceIndex:i===data.playerIndex?selectedSkin.faceIndex:2,
+  teamSide:i<onlineMatch.teamSize?-1:1
+ }));
+ Object.assign(player,onlineMatch.players[data.playerIndex]);
+ onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==data.playerIndex);
+ teammateBots=[];opponentBots=[];
+ running=true;matchEnded=false;scoreP=scoreAI=0;updateScore();
+ statusEl.textContent='Онлайн '+onlineMatch.teamSize+'×'+onlineMatch.teamSize+' · до '+WIN_SCORE+' голов';
+ playerHud.textContent=currentName+' · онлайн';
  if(onlineMatch.host)onlineSnapshot(false);
 }
 function setOnlineStatus(message){$('onlineStatus').textContent=message}
@@ -1275,7 +1295,7 @@ function startOnlineSearch(n){
     $('btnCancelOnline').style.display='none';
 
     const count=data.playersCount||n*2;
-    if(n!==1||count!==2){setOnlineStatus('Сейчас доступен только онлайн-режим 1×1.');closeOnlineConnection();document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);return}
+    if(count!==n*2){setOnlineStatus('Не удалось собрать полную команду. Попробуй ещё раз.');closeOnlineConnection();document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);return}
     setOnlineStatus('Соперник найден! Запускаем матч…');startOnlineMatch(data);
    }
    else if(data.type==='game'){
@@ -1368,7 +1388,7 @@ function showResult(paused=false){
  if(onlineMatch.active){
   if(matchEnded&&!paused)return;
   document.body.classList.remove("match-active");running=false;matchEnded=true;onlineMatch.ended=true;stopGameMusic();resultScreen.classList.remove('hidden');
-  const a=onlineMatch.playerIndex===1?scoreAI:scoreP,b=onlineMatch.playerIndex===1?scoreP:scoreAI;
+  const blue=onlineMatch.playerIndex<onlineMatch.teamSize;const a=blue?scoreP:scoreAI,b=blue?scoreAI:scoreP;
   $('resultScore').textContent=`${a} — ${b}`;$('btnContinue').style.display='none';$('btnEditControls').style.display='none';
   $('resultTitle').textContent=a>b?'Победа! 🎉':a<b?'Поражение':'Ничья';$('resultText').textContent='Онлайн-матч завершён';
   const delta=a>b?ELO_WIN:a<b?ELO_LOSS:0;
@@ -1599,7 +1619,7 @@ function loop(){
    if(running){const d=DIFF[difficulty];if(botShootCooldown>0)botShootCooldown--;for(const b of bots){const side=b.teamSide||1,team=side===-1?[player,...teammateBots]:opponentBots;let closest=team[0],cd=Infinity;for(const mate of team){const md=Math.hypot(puck.x-mate.x,puck.y-mate.y);if(md<cd){cd=md;closest=mate}}if(closest!==b)continue;const dist=Math.hypot(puck.x-b.x,puck.y-b.y);if(dist<PLAYER_R+PUCK_R+22&&botShootCooldown===0&&Math.random()<d.shootChance*2.2){const goalX=side===-1?W:0,angle=Math.atan2(H/2-puck.y,goalX-puck.x),power=7.4+Math.random()*2.1+(difficulty==='hard'?1.1:0);puck.vx=Math.cos(angle)*power+b.vx*.25;puck.vy=Math.sin(angle)*power+b.vy*.25;botShootCooldown=24;playHitSound();break}}}
   }
  }
- drawRink();drawPlayer(player,true);for(const b of [...teammateBots,...opponentBots])drawPlayer(b,false);drawPuck();requestAnimationFrame(loop);
+ drawRink();drawPlayer(player,true);for(const b of onlineMatch.active?onlineRemoteSkaters:[...teammateBots,...opponentBots])drawPlayer(b,false);drawPuck();requestAnimationFrame(loop);
 }
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(running&&!(onlineMatch.active&&!onlineMatch.host))tryShoot()}if(e.code==='Escape'&&running&&!onlineMatch.active)showResult(true)});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
