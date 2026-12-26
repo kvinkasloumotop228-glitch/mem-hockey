@@ -595,7 +595,7 @@ body.match-active #snowfall{z-index:4}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const canvas=$('game'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+const canvas=$('game'),W=canvas.width,H=canvas.height;let ctx=canvas.getContext('2d');
 
 // Падающие снежинки поверх всей игры
 (()=>{
@@ -607,7 +607,7 @@ const canvas=$('game'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.heigh
   snowCanvas.width=Math.round(sw*dpr);snowCanvas.height=Math.round(sh*dpr);
   snowCanvas.style.width=sw+'px';snowCanvas.style.height=sh+'px';
   snowCtx.setTransform(dpr,0,0,dpr,0,0);
-  const count=Math.min(150,Math.max(55,Math.round(sw*sh/8500)));
+  const count=Math.min(70,Math.max(28,Math.round(sw*sh/18000)));
   flakes=Array.from({length:count},()=>({x:Math.random()*sw,y:Math.random()*sh,r:1+Math.random()*2.6,v:.55+Math.random()*1.35,drift:(Math.random()-.5)*.65,phase:Math.random()*Math.PI*2,alpha:.35+Math.random()*.55}));
  }
  function drawSnow(){
@@ -1465,7 +1465,13 @@ function updatePuck(){
  if(puck.x<PUCK_R+5){if(inGoal){puck.vx=puck.vy=0;puck.x=W/2;puck.y=H/2;scoreGoal(false)}else{puck.x=PUCK_R+5;puck.vx*=-.88}}
  if(puck.x>W-PUCK_R-5){if(inGoal){puck.vx=puck.vy=0;puck.x=W/2;puck.y=H/2;scoreGoal(true)}else{puck.x=W-PUCK_R-5;puck.vx*=-.88}}
 }
+let rinkCache=null;
 function drawRink(){
+ if(rinkCache){ctx.drawImage(rinkCache,0,0);return}
+ const screenCtx=ctx;
+ rinkCache=document.createElement('canvas');
+ rinkCache.width=W;rinkCache.height=H;
+ ctx=rinkCache.getContext('2d');
  // Трибуны за бортами: ряды зрителей с силуэтами, головами и цветными шарфами.
  const crowd=['#263b58','#9b3545','#e6edf2','#d49a37','#397d78','#596b91'];
  ctx.fillStyle='#182b43';ctx.fillRect(0,0,W,H);
@@ -1515,6 +1521,8 @@ function drawRink(){
  // Прозрачные стеклянные борта по бокам
  ctx.strokeStyle='#1b4563';ctx.lineWidth=12;ctx.strokeRect(7,29,W-14,H-58);
  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.strokeRect(14,36,W-28,H-72);
+ screenCtx.drawImage(rinkCache,0,0);
+ ctx=screenCtx;
 }
 function drawPlayer(p,isPlayer){
  const dirX=(puck.x-p.x),dirY=(puck.y-p.y),ang=Math.atan2(dirY,dirX);
