@@ -584,7 +584,7 @@ body.match-active #snowfall{z-index:4}
 <div class="overlay hidden" id="resultScreen">
   <div class="menu-box"><h2 id="resultTitle">Игра окончена</h2><div class="result-score" id="resultScore">0 — 0</div><div class="result-text" id="resultText">Ничья</div><div class="elo-change zero" id="eloChange"></div>
   <div class="menu-section"><label>Сложность бота</label><div class="diff-btns"><button class="diff-btn" data-diff="easy">Лёгкий</button><button class="diff-btn active" data-diff="normal">Норма</button><button class="diff-btn" data-diff="hard">Сложный</button></div></div>
-  <div class="menu-section"><label>🏆 Топ игроков</label><div class="leaderboard" id="leaderboard2"></div></div>
+  
   <button class="menu-btn" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ</button><button class="menu-btn secondary" id="btnEditControls" style="display:none">🎮 НАСТРОИТЬ УПРАВЛЕНИЕ</button><button class="menu-btn" id="btnAgain">ИГРАТЬ СНОВА</button><button class="menu-btn secondary" id="btnMenu">В меню</button></div>
 </div>
 <h1>🏒 ХОККЕЙ</h1><div class="player-hud" id="playerHud"></div><div class="score" id="score">0 — 0</div><div class="info" id="status"></div>
@@ -700,6 +700,14 @@ function applyElo(name,delta){
 
  updateMyEloDisplay();
  return p.elo;
+}
+
+async function submitOnlineResult(delta){
+ if(!currentName||!currentToken)throw new Error('Нет авторизации аккаунта');
+ const response=await fetch(SERVER_URL+'/api/online-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,delta})});
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||'Не удалось сохранить Elo');
+ currentAccount=data.player;updateMyEloDisplay();await loadGlobalLeaderboard();return data.player;
 }
 
 async function registerAccount(nickname){
@@ -1192,7 +1200,7 @@ function onlineApplySnapshot(s){
  if(s.ended&&!onlineMatch.ended){onlineMatch.ended=true;running=false;showResult(false)}
 }
 function startOnlineMatch(data){
- startMatch();onlineMatch.active=true;onlineMatch.host=data.playerIndex===0;onlineMatch.playerIndex=data.playerIndex;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.shootWasDown=false;onlineMatch.lastInput={ax:0,ay:0,shoot:false};
+ startMatch();onlineMatch.active=true;onlineMatch.host=data.playerIndex===0;onlineMatch.playerIndex=data.playerIndex;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.resultSent=false;onlineMatch.shootWasDown=false;onlineMatch.lastInput={ax:0,ay:0,shoot:false};
  teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b'});
  if(data.playerIndex===1){player.x=W-180;ai.x=180;ai.color='#4da3ff'}
  running=true;matchEnded=false;scoreP=scoreAI=0;updateScore();statusEl.textContent='Онлайн 1×1 · до '+WIN_SCORE+' голов';playerHud.textContent=currentName+' · онлайн';
@@ -1359,7 +1367,9 @@ function showResult(paused=false){
   const a=onlineMatch.playerIndex===1?scoreAI:scoreP,b=onlineMatch.playerIndex===1?scoreP:scoreAI;
   $('resultScore').textContent=`${a} — ${b}`;$('btnContinue').style.display='none';$('btnEditControls').style.display='none';
   $('resultTitle').textContent=a>b?'Победа! 🎉':a<b?'Поражение':'Ничья';$('resultText').textContent='Онлайн-матч завершён';
-  eloChangeEl.textContent='Онлайн-матчи пока не меняют Elo и монеты';eloChangeEl.className='elo-change zero';
+  const delta=a>b?ELO_WIN:a<b?ELO_LOSS:0;
+  eloChangeEl.textContent='Сохраняем результат и Elo…';eloChangeEl.className='elo-change zero';
+  if(!onlineMatch.resultSent){onlineMatch.resultSent=true;submitOnlineResult(delta).then(result=>{eloChangeEl.textContent=delta>0?`Elo +${delta} → ${result.elo}`:delta<0?`Elo ${delta} → ${result.elo}`:'Elo без изменений';eloChangeEl.className=delta>0?'elo-change plus':delta<0?'elo-change minus':'elo-change zero';}).catch(err=>{console.error('Не удалось сохранить онлайн Elo:',err);eloChangeEl.textContent='Не удалось сохранить Elo. Проверь соединение и обнови игру.';});}
   if(onlineMatch.host)onlineSnapshot(true);if(menuPhonkOn)startMenuPhonk();syncMusicButton();return;
  }
  document.body.classList.remove("match-active");
@@ -1368,11 +1378,11 @@ function showResult(paused=false){
  if(paused){$('resultTitle').textContent='Пауза';$('resultText').textContent='Игра приостановлена';eloChangeEl.textContent='';eloChangeEl.className='elo-change zero'}
  else if(scoreP>scoreAI){
   $('resultTitle').textContent='Победа! 🎉';$('resultText').textContent='Ты обыграл бота!';const reward=100+Math.floor(Math.random()*201);economy.coins+=reward;saveEconomy();renderShop();
-  const elo=applyElo(currentName,ELO_WIN);recordMatch(ELO_WIN);eloChangeEl.textContent=`Elo +${ELO_WIN} → ${elo} · 🪙 +${reward}`;eloChangeEl.className='elo-change plus';
+  recordMatch(0);eloChangeEl.textContent=`🪙 +${reward} · Elo за матчи с ботами не меняется`;eloChangeEl.className='elo-change zero';
  }else if(scoreAI>scoreP){
-  $('resultTitle').textContent='Поражение';$('resultText').textContent='Бот оказался сильнее';const elo=applyElo(currentName,ELO_LOSS);recordMatch(ELO_LOSS);
-  eloChangeEl.textContent=`Elo ${ELO_LOSS} → ${elo}`;eloChangeEl.className='elo-change minus';
- }else{$('resultTitle').textContent='Ничья';$('resultText').textContent='Равный счёт';recordMatch(0);eloChangeEl.textContent='Elo без изменений';eloChangeEl.className='elo-change zero'}
+  $('resultTitle').textContent='Поражение';$('resultText').textContent='Бот оказался сильнее';recordMatch(0);
+  eloChangeEl.textContent='Elo за матчи с ботами не меняется';eloChangeEl.className='elo-change zero';
+ }else{$('resultTitle').textContent='Ничья';$('resultText').textContent='Равный счёт';recordMatch(0);eloChangeEl.textContent='Elo за матчи с ботами не меняется';eloChangeEl.className='elo-change zero'}
  updateMyEloDisplay();renderLeaderboard('leaderboard2');if(menuPhonkOn)startMenuPhonk();syncMusicButton();
 }
 function resumeMatch(){
