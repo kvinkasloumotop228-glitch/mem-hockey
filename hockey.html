@@ -1299,10 +1299,10 @@ function startOnlineSearch(n){
     setOnlineStatus('Соперник найден! Запускаем матч…');startOnlineMatch(data);
    }
    else if(data.type==='game'){
-    if(data.playerIndex===1&&onlineMatch.host&&data.payload?.kind==='input'){
-     const ax=Number(data.payload.ax),ay=Number(data.payload.ay);
-     if(Number.isFinite(ax)&&Number.isFinite(ay))onlineMatch.lastInput={ax:Math.max(-1,Math.min(1,ax)),ay:Math.max(-1,Math.min(1,ay)),shoot:!!data.payload.shoot};
-    }else if(data.playerIndex===0&&!onlineMatch.host)onlineApplySnapshot(data.payload);
+    if(onlineMatch.host&&data.playerIndex>0&&data.payload?.kind==='input'){
+      const ax=Number(data.payload.ax),ay=Number(data.payload.ay);
+      if(Number.isFinite(ax)&&Number.isFinite(ay))onlineMatch.inputs[data.playerIndex]={ax:Math.max(-1,Math.min(1,ax)),ay:Math.max(-1,Math.min(1,ay)),shoot:!!data.payload.shoot};
+     }else if(data.playerIndex===0&&!onlineMatch.host)onlineApplySnapshot(data.payload);
    }
    else if(data.type==='opponent_left'){
     onlineMatched=false;
@@ -1604,11 +1604,15 @@ function drawPuck(){
 function loop(){
  if(running){
   if(onlineMatch.active&&!onlineMatch.host){
-   onlineMatch.frame++;if(onlineMatch.frame%3===0)onlineSend({kind:'input',...onlineReadInput()});
-  }else if(onlineMatch.active&&onlineMatch.host){
-   onlineMatch.frame++;movePlayer(player,false);onlineMoveGuest(onlineMatch.lastInput);collidePlayers(player,ai);
-   for(const b of [player,ai]){collidePlayerPuck(b);constrainSkaterToRink(b)}
-   updatePuck();if(onlineMatch.frame%3===0)onlineSnapshot(false);
+    onlineMatch.frame++;if(onlineMatch.frame%3===0)onlineSend({kind:'input',...onlineReadInput()});
+   }else if(onlineMatch.active&&onlineMatch.host){
+    onlineMatch.frame++;
+    onlineMoveSkater(onlineMatch.players[0],onlineReadInput(),0);
+    for(let i=1;i<onlineMatch.players.length;i++)onlineMoveSkater(onlineMatch.players[i],onlineMatch.inputs[i]||{ax:0,ay:0,shoot:false},i);
+    for(let i=0;i<onlineMatch.players.length;i++)for(let j=i+1;j<onlineMatch.players.length;j++)collidePlayers(onlineMatch.players[i],onlineMatch.players[j]);
+    for(const b of onlineMatch.players){collidePlayerPuck(b);constrainSkaterToRink(b)}
+    Object.assign(player,onlineMatch.players[0]);
+    updatePuck();if(onlineMatch.frame%3===0)onlineSnapshot(false);
   }else{
    movePlayer(player,false);
    const bots=[...teammateBots,...opponentBots];for(const b of bots)movePlayer(b,true);
