@@ -492,7 +492,7 @@ body.match-active #snowfall{z-index:4}
 #performanceHud button{display:none;margin-left:8px;border:1px solid #111;border-radius:7px;background:#111;color:#fff;padding:4px 8px;font-weight:800}
 #performanceHud.editing{z-index:200005!important;outline:3px dashed #111;cursor:move;pointer-events:auto!important}
 #performanceHud.editing button{display:inline-block}
-#controlEditorBar{z-index:200001!important;pointer-events:auto!important;bottom:8px!important;top:auto!important;left:50%!important;transform:translateX(-50%)!important;background:#101b2bea!important;border:2px solid #fff!important;border-radius:14px!important;padding:8px!important;white-space:normal!important;max-width:96vw!important;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+#controlEditorBar{position:fixed!important;display:none;z-index:2147483647!important;pointer-events:auto!important;isolation:isolate!important;bottom:8px!important;top:auto!important;left:50%!important;transform:translateX(-50%)!important;background:#101b2bea!important;border:2px solid #fff!important;border-radius:14px!important;padding:8px!important;white-space:normal!important;max-width:96vw!important;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
 #controlEditorBar button{pointer-events:auto!important;touch-action:manipulation!important}
 #mobileControls.controls-editing{z-index:200000!important}
 .control-size-row{display:flex;align-items:center;gap:5px;font-size:11px;color:#fff}
@@ -679,7 +679,7 @@ body.match-active #snowfall{z-index:4}
 <h1>🏒 ХОККЕЙ</h1><div class="player-hud" id="playerHud"></div><div class="score" id="score">0 — 0</div><div class="info" id="status"></div>
 <div class="rink-frame"><canvas id="game" width="900" height="500"></canvas></div>
 <div class="controls" id="desktopHint">Движение: WASD / Стрелки · Удар: Пробел · Меню: Esc</div>
-<div class="mobile-controls" id="mobileControls"><div class="joystick-zone" id="joystick"><div class="joystick-knob" id="knob"></div></div><div class="action-btns"><div class="btn btn-shoot" id="btnShoot">🏒</div><div class="btn" id="btnPause">⏸</div></div></div><div id="controlEditorBar" style="display:none;position:fixed;z-index:1001;left:50%;bottom:10px;top:auto;transform:translateX(-50%);background:transparent;color:white;padding:0;border:0;box-shadow:none;white-space:nowrap;font-weight:700;pointer-events:none"><div class="control-size-row">Джойстик <input type="range" min="70" max="190" step="5" data-control-size="joystick"></div><div class="control-size-row">Бросок <input type="range" min="44" max="130" step="2" data-control-size="btnShoot"></div><div class="control-size-row">Пауза <input type="range" min="44" max="130" step="2" data-control-size="btnPause"></div><button id="controlDone" type="button" style="background:#168b65ee;color:white;font-weight:800">ГОТОВО</button> <button id="controlReset" type="button" title="Сбросить расположение и размеры" style="background:#20384ddd;color:white;font-weight:800">↺ СБРОС</button></div>
+<div class="mobile-controls" id="mobileControls"><div class="joystick-zone" id="joystick"><div class="joystick-knob" id="knob"></div></div><div class="action-btns"><div class="btn btn-shoot" id="btnShoot">🏒</div><div class="btn" id="btnPause">⏸</div></div></div><div id="controlEditorBar" style="display:none;position:fixed;z-index:1001;left:50%;bottom:10px;top:auto;transform:translateX(-50%);background:transparent;color:white;padding:0;border:0;box-shadow:none;white-space:nowrap;font-weight:700;pointer-events:auto;isolation:isolate"><div class="control-size-row">Джойстик <input type="range" min="70" max="190" step="5" data-control-size="joystick"></div><div class="control-size-row">Бросок <input type="range" min="44" max="130" step="2" data-control-size="btnShoot"></div><div class="control-size-row">Пауза <input type="range" min="44" max="130" step="2" data-control-size="btnPause"></div><button id="controlDone" type="button" style="background:#168b65ee;color:white;font-weight:800">ГОТОВО</button> <button id="controlReset" type="button" title="Сбросить расположение и размеры" style="background:#20384ddd;color:white;font-weight:800">↺ СБРОС</button></div>
 
 <script>
 'use strict';
@@ -1806,11 +1806,9 @@ function finishControlEditor(){
  } else if(controlEditorReturn==='settings') $('settingsScreen').classList.remove('hidden');
  else resultScreen.classList.remove('hidden');
 }
-$('controlDone').onclick=finishControlEditor;
-$('controlDone').addEventListener('pointerup',e=>{if(controlEditMode){e.preventDefault();finishControlEditor()}});
-function resetControlEditor(){localStorage.removeItem(CONTROL_POS_KEY);localStorage.removeItem(CONTROL_SIZE_KEY);controlParts.forEach(el=>{el.style.position='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform='';el.style.width='';el.style.height=''});applyControlPositions()}
-$('controlReset').onclick=resetControlEditor;
-$('controlReset').addEventListener('pointerup',e=>{if(controlEditMode){e.preventDefault();resetControlEditor()}});
+$('controlDone').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(controlEditMode)finishControlEditor()});
+function resetControlEditor(){localStorage.removeItem(CONTROL_POS_KEY);localStorage.removeItem(CONTROL_SIZE_KEY);controlParts.forEach(el=>{el.style.position='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform='';el.style.width='';el.style.height='';el.style.outline='';el.style.cursor='';el.style.touchAction=''});applyControlPositions()}
+$('controlReset').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(controlEditMode)resetControlEditor()});
 document.querySelectorAll('[data-control-size]').forEach(input=>input.addEventListener('input',()=>{const el=$(input.dataset.controlSize),size=Number(input.value);el.style.width=size+'px';el.style.height=size+'px';const saved=loadControlSizes();saved[el.id]=size;localStorage.setItem(CONTROL_SIZE_KEY,JSON.stringify(saved))}));
 $('btnContinue').addEventListener('click',()=>setControlEditMode(false));
 applyControlPositions();
