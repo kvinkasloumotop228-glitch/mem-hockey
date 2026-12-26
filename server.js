@@ -204,6 +204,44 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
+// Обновление Elo только за онлайн-матчи. Запрос защищён токеном аккаунта.
+app.post("/api/online-result", async (req, res) => {
+  try {
+    const nickname = normalizeName(req.body?.nickname);
+    const token = String(req.body?.token || "");
+    const delta = Number(req.body?.delta);
+    if (!/^[a-f0-9]{64}$/i.test(token) || ![-100, 0, 100].includes(delta)) {
+      return res.status(400).json({ error: "Неверные данные результата" });
+    }
+    const { data: player, error: findError } = await supabase
+      .from("hockey_players")
+      .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses")
+      .eq("nickname_key", nicknameKey(nickname))
+      .maybeSingle();
+    if (findError) throw findError;
+    if (!player || player.auth_token_hash !== hashToken(token)) {
+      return res.status(401).json({ error: "Не удалось подтвердить аккаунт" });
+    }
+    const next = {
+      elo: Math.max(0, Number(player.elo || 1000) + delta),
+      games: Number(player.games || 0) + 1,
+      wins: Number(player.wins || 0) + (delta > 0 ? 1 : 0),
+      losses: Number(player.losses || 0) + (delta < 0 ? 1 : 0)
+    };
+    const { data: updated, error: updateError } = await supabase
+      .from("hockey_players")
+      .update(next)
+      .eq("nickname_key", nicknameKey(nickname))
+      .select("nickname, elo, games, wins, losses")
+      .single();
+    if (updateError) throw updateError;
+    return res.json({ ok: true, player: publicPlayer(updated) });
+  } catch (error) {
+    console.error("Online result error:", error);
+    return res.status(500).json({ error: "Не удалось сохранить онлайн-результат" });
+  }
+});
+
 // Общий рейтинг
 app.get("/api/leaderboard", async (req, res) => {
   try {
