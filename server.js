@@ -507,19 +507,21 @@ wss.on("connection", ws => {
         if (!room) return;
 
         const senderIndex = room.players.indexOf(ws);
-        if (room.mode !== "1v1" || room.players.length !== 2) return;
+        const teamSize = MODES[room.mode] / 2;
         const payload = data.payload;
-        if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
-        if (senderIndex === 1) {
+        if (senderIndex < 0 || !payload || typeof payload !== "object" || Array.isArray(payload)) return;
+        if (senderIndex !== 0) {
           if (payload.kind !== "input" || typeof payload.shoot !== "boolean") return;
           const ax = Number(payload.ax), ay = Number(payload.ay);
           if (!Number.isFinite(ax) || !Number.isFinite(ay) || Math.abs(ax) > 1.01 || Math.abs(ay) > 1.01) return;
-        } else if (senderIndex === 0) {
-          const point = p => p && ["x","y","vx","vy"].every(k => Number.isFinite(p[k]));
-          if (payload.kind !== "snapshot" || !point(payload.p) || !point(payload.r) || !point(payload.puck) ||
-              !Number.isFinite(payload.scoreP) || !Number.isFinite(payload.scoreAI) ||
-              typeof payload.running !== "boolean" || typeof payload.ended !== "boolean") return;
-        } else return;
+        } else {
+          const point = p => p && ["x","y","vx","vy"].every(k => Number.isFinite(k));
+          if (payload.kind !== "snapshot" || !Array.isArray(payload.players) ||
+              payload.players.length !== teamSize * 2 || !payload.players.every(point) ||
+              !point(payload.puck) || !Number.isFinite(payload.scoreP) ||
+              !Number.isFinite(payload.scoreAI) || typeof payload.running !== "boolean" ||
+              typeof payload.ended !== "boolean") return;
+        }
 
         const message = JSON.stringify({
           type: "game",
