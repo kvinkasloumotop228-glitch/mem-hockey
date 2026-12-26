@@ -1274,8 +1274,12 @@ function startOnlineSearch(n){
    }
    else if(data.type==='opponent_left'){
     onlineMatched=false;
-    setOnlineStatus('Один из игроков отключился. Выбери режим, чтобы начать новый поиск.');
-
+    if(onlineMatch.active){
+     running=false;onlineMatch.active=false;onlineMatch.ended=true;matchEnded=true;
+     setOnlineStatus('Соперник отключился. Матч остановлен.');
+    }else{
+     setOnlineStatus('Один из игроков отключился. Выбери режим, чтобы начать новый поиск.');
+    }
     document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
     closeOnlineConnection(false);
    }
