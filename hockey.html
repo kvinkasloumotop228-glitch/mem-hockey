@@ -1162,6 +1162,42 @@ $('btnStartBotMatch').onclick=()=>{try{currentName=normalizeName(playerNameInput
 $('btnOnline').onclick=()=>{$('btnChooseOnline').click()};
 let onlineSocket=null, onlineSearching=false, onlineMatched=false;
 const ONLINE_SERVER='wss://mem-hockey.onrender.com/ws';
+const onlineMatch={active:false,host:false,playerIndex:-1,frame:0,lastInput:{ax:0,ay:0,shoot:false},shootWasDown:false,ended:false};
+function onlineSend(payload){if(onlineSocket&&onlineSocket.readyState===WebSocket.OPEN)onlineSocket.send(JSON.stringify({type:'game',payload}))}
+function onlineReadInput(){
+ const ax=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyX*1.25;
+ const ay=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joyY*1.25;
+ const len=Math.hypot(ax,ay),scale=len>1?1/len:1;
+ return {ax:ax*scale,ay:ay*scale,shoot:!!keys.Space};
+}
+function onlineMoveGuest(input){
+ const spd=player.baseSpeed*sensitivity;
+ ai.vx+=Math.max(-1,Math.min(1,input.ax||0))*spd;ai.vy+=Math.max(-1,Math.min(1,input.ay||0))*spd;
+ const max=player.maxSpeed*(.7+Math.min(sensitivity,1.2)*.55),speed=Math.hypot(ai.vx,ai.vy);
+ if(speed>max){ai.vx=ai.vx/speed*max;ai.vy=ai.vy/speed*max}
+ ai.vx*=.89;ai.vy*=.89;ai.x+=ai.vx;ai.y+=ai.vy;constrainSkaterToRink(ai);
+ if(input.shoot&&!onlineMatch.shootWasDown){const dx=puck.x-ai.x,dy=puck.y-ai.y,dist=Math.hypot(dx,dy);if(dist<PLAYER_R+PUCK_R+24){const power=8.2+Math.random()*2,angle=Math.atan2(dy,dx);puck.vx=Math.cos(angle)*power+ai.vx*.38;puck.vy=Math.sin(angle)*power+ai.vy*.38;playHitSound()}}
+ onlineMatch.shootWasDown=!!input.shoot;
+}
+function onlineSnapshot(ended=false){
+ if(!onlineMatch.active||!onlineMatch.host)return;
+ onlineSend({kind:'snapshot',p:{x:player.x,y:player.y,vx:player.vx,vy:player.vy},r:{x:ai.x,y:ai.y,vx:ai.vx,vy:ai.vy},puck:{x:puck.x,y:puck.y,vx:puck.vx,vy:puck.vy},scoreP,scoreAI,running,ended});
+}
+function onlineApplySnapshot(s){
+ if(!onlineMatch.active||onlineMatch.host||!s||s.kind!=='snapshot'||!s.p||!s.r||!s.puck)return;
+ const valid=o=>['x','y','vx','vy'].every(k=>Number.isFinite(o[k]));
+ if(!valid(s.p)||!valid(s.r)||!valid(s.puck))return;
+ Object.assign(ai,s.p);Object.assign(player,s.r);Object.assign(puck,s.puck);
+ scoreP=Number(s.scoreP)||0;scoreAI=Number(s.scoreAI)||0;updateScore();running=!!s.running;
+ if(s.ended&&!onlineMatch.ended){onlineMatch.ended=true;running=false;showResult(false)}
+}
+function startOnlineMatch(data){
+ startMatch();onlineMatch.active=true;onlineMatch.host=data.playerIndex===0;onlineMatch.playerIndex=data.playerIndex;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.shootWasDown=false;onlineMatch.lastInput={ax:0,ay:0,shoot:false};
+ teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b'});
+ if(data.playerIndex===1){player.x=W-180;ai.x=180;ai.color='#4da3ff'}
+ running=true;matchEnded=false;scoreP=scoreAI=0;updateScore();statusEl.textContent='Онлайн 1×1 · до '+WIN_SCORE+' голов';playerHud.textContent=currentName+' · онлайн';
+ if(onlineMatch.host)onlineSnapshot(false);
+}
 function setOnlineStatus(message){$('onlineStatus').textContent=message}
 function closeOnlineConnection(sendLeave=true){
  onlineSearching=false;
@@ -1227,13 +1263,23 @@ function startOnlineSearch(n){
     $('btnCancelOnline').style.display='none';
 
     const count=data.playersCount||n*2;
-
-    setOnlineStatus(`Соперники найдены! Игроков в комнате: ${count}. Подключение к игровому матчу будет следующим этапом.`);
+    if(n!==1||count!==2){setOnlineStatus('Сейчас доступен только онлайн-режим 1×1.');closeOnlineConnection();document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);return}
+    setOnlineStatus('Соперник найден! Запускаем матч…');startOnlineMatch(data);
+   }
+   else if(data.type==='game'){
+    if(data.playerIndex===1&&onlineMatch.host&&data.payload?.kind==='input'){
+     const ax=Number(data.payload.ax),ay=Number(data.payload.ay);
+     if(Number.isFinite(ax)&&Number.isFinite(ay))onlineMatch.lastInput={ax:Math.max(-1,Math.min(1,ax)),ay:Math.max(-1,Math.min(1,ay)),shoot:!!data.payload.shoot};
+    }else if(data.playerIndex===0&&!onlineMatch.host)onlineApplySnapshot(data.payload);
    }
    else if(data.type==='opponent_left'){
     onlineMatched=false;
-    setOnlineStatus('Один из игроков отключился. Выбери режим, чтобы начать новый поиск.');
-
+    if(onlineMatch.active){
+     running=false;onlineMatch.active=false;onlineMatch.ended=true;matchEnded=true;
+     setOnlineStatus('Соперник отключился. Матч остановлен.');
+    }else{
+     setOnlineStatus('Один из игроков отключился. Выбери режим, чтобы начать новый поиск.');
+    }
     document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
     closeOnlineConnection(false);
    }
@@ -1285,13 +1331,13 @@ $('btnCancelOnline').onclick=()=>{
  setOnlineStatus('Поиск отменён. Выбери режим игры.');
 };
 // Обычный запуск матча теперь выполняется после выбора режима.
-$('btnAgain').onclick=()=>{resultScreen.classList.add('hidden');stopMenuPhonk();startMatch()};
-$('btnMenu').onclick=()=>{resultScreen.classList.add('hidden');running=false;stopGameMusic();menuScreen.classList.remove('hidden');startMenuPhonk();updateMyEloDisplay();renderLeaderboard('leaderboard');syncMusicButton()};
+$('btnAgain').onclick=()=>{resultScreen.classList.add('hidden');if(onlineMatch.active){closeOnlineConnection();onlineMatch.active=false;onlineMatch.ended=false;$('onlineModeScreen').classList.remove('hidden');document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);return}stopMenuPhonk();startMatch()};
+$('btnMenu').onclick=()=>{if(onlineMatch.active){closeOnlineConnection();onlineMatch.active=false;onlineMatch.ended=false}resultScreen.classList.add('hidden');running=false;stopGameMusic();menuScreen.classList.remove('hidden');startMenuPhonk();updateMyEloDisplay();renderLeaderboard('leaderboard');syncMusicButton()};
 
 const goalMemesYou=['ГОООЛ!!! КРАСАВА 🔥','ЭТО БАЗА','ЖЁСТКО ЗАЛЕТЕЛО','ИЗИ КАТКА','НУ ТЫ И МОНСТР','ПРОСТО РАЗНЁС','ВОТ ЭТО МОМЕНТ','ДОМИНИРОВАНИЕ'];
 const goalMemesAI=['Бот затащил...','Ну бывает','Откинуло','Жёсткий бот сегодня','Не повезло','Соперник в ударе'];
 const randomPhrase=a=>a[Math.floor(Math.random()*a.length)];
-function updateScore(){scoreEl.textContent=`${scoreP} — ${scoreAI}`}
+function updateScore(){scoreEl.textContent=onlineMatch.active&&onlineMatch.playerIndex===1?`${scoreAI} — ${scoreP}`:`${scoreP} — ${scoreAI}`}
 function resetPuck(dir){puck.x=W/2;puck.y=H/2;if(!dir){puck.vx=puck.vy=0}else{puck.vx=dir*(3.6+Math.random()*1.6);puck.vy=(Math.random()-.5)*4.2}}
 function startMatch(){
  // Закрываем все меню перед запуском, чтобы игровое поле не оставалось под оверлеем.
@@ -1307,6 +1353,15 @@ function startMatch(){
  stopMenuPhonk();if(gameMusicOn)startGameMusic();syncMusicButton();
 }
 function showResult(paused=false){
+ if(onlineMatch.active){
+  if(matchEnded&&!paused)return;
+  document.body.classList.remove("match-active");running=false;matchEnded=true;onlineMatch.ended=true;stopGameMusic();resultScreen.classList.remove('hidden');
+  const a=onlineMatch.playerIndex===1?scoreAI:scoreP,b=onlineMatch.playerIndex===1?scoreP:scoreAI;
+  $('resultScore').textContent=`${a} — ${b}`;$('btnContinue').style.display='none';$('btnEditControls').style.display='none';
+  $('resultTitle').textContent=a>b?'Победа! 🎉':a<b?'Поражение':'Ничья';$('resultText').textContent='Онлайн-матч завершён';
+  eloChangeEl.textContent='Онлайн-матчи пока не меняют Elo и монеты';eloChangeEl.className='elo-change zero';
+  if(onlineMatch.host)onlineSnapshot(true);if(menuPhonkOn)startMenuPhonk();syncMusicButton();return;
+ }
  document.body.classList.remove("match-active");
  if(matchEnded&&!paused)return;running=false;matchEnded=true;stopGameMusic();resultScreen.classList.remove('hidden');$('resultScore').textContent=`${scoreP} — ${scoreAI}`;
  $('btnContinue').style.display=paused?'block':'none';$('btnEditControls').style.display=paused&&isMobile?'block':'none';
@@ -1491,19 +1546,25 @@ function drawPuck(){
 }
 function loop(){
  if(running){
-  movePlayer(player,false);
-  const bots=[...teammateBots,...opponentBots];
-  for(const b of bots)movePlayer(b,true);
-  const skaters=[player,...bots];
-  for(let i=0;i<skaters.length;i++)for(let j=i+1;j<skaters.length;j++)collidePlayers(skaters[i],skaters[j]);
-  for(const b of skaters){collidePlayerPuck(b);constrainSkaterToRink(b)}
-  updatePuck();
-  if(running){const d=DIFF[difficulty];if(botShootCooldown>0)botShootCooldown--;for(const b of bots){const side=b.teamSide||1,team=side===-1?[player,...teammateBots]:opponentBots;let closest=team[0],cd=Infinity;for(const mate of team){const md=Math.hypot(puck.x-mate.x,puck.y-mate.y);if(md<cd){cd=md;closest=mate}}if(closest!==b)continue;const dist=Math.hypot(puck.x-b.x,puck.y-b.y);if(dist<PLAYER_R+PUCK_R+22&&botShootCooldown===0&&Math.random()<d.shootChance*2.2){const goalX=side===-1?W:0,angle=Math.atan2(H/2-puck.y,goalX-puck.x),power=7.4+Math.random()*2.1+(difficulty==='hard'?1.1:0);puck.vx=Math.cos(angle)*power+b.vx*.25;puck.vy=Math.sin(angle)*power+b.vy*.25;botShootCooldown=24;playHitSound();break}}}
+  if(onlineMatch.active&&!onlineMatch.host){
+   onlineMatch.frame++;if(onlineMatch.frame%3===0)onlineSend({kind:'input',...onlineReadInput()});
+  }else if(onlineMatch.active&&onlineMatch.host){
+   onlineMatch.frame++;movePlayer(player,false);onlineMoveGuest(onlineMatch.lastInput);collidePlayers(player,ai);
+   for(const b of [player,ai]){collidePlayerPuck(b);constrainSkaterToRink(b)}
+   updatePuck();if(onlineMatch.frame%3===0)onlineSnapshot(false);
+  }else{
+   movePlayer(player,false);
+   const bots=[...teammateBots,...opponentBots];for(const b of bots)movePlayer(b,true);
+   const skaters=[player,...bots];
+   for(let i=0;i<skaters.length;i++)for(let j=i+1;j<skaters.length;j++)collidePlayers(skaters[i],skaters[j]);
+   for(const b of skaters){collidePlayerPuck(b);constrainSkaterToRink(b)}
+   updatePuck();
+   if(running){const d=DIFF[difficulty];if(botShootCooldown>0)botShootCooldown--;for(const b of bots){const side=b.teamSide||1,team=side===-1?[player,...teammateBots]:opponentBots;let closest=team[0],cd=Infinity;for(const mate of team){const md=Math.hypot(puck.x-mate.x,puck.y-mate.y);if(md<cd){cd=md;closest=mate}}if(closest!==b)continue;const dist=Math.hypot(puck.x-b.x,puck.y-b.y);if(dist<PLAYER_R+PUCK_R+22&&botShootCooldown===0&&Math.random()<d.shootChance*2.2){const goalX=side===-1?W:0,angle=Math.atan2(H/2-puck.y,goalX-puck.x),power=7.4+Math.random()*2.1+(difficulty==='hard'?1.1:0);puck.vx=Math.cos(angle)*power+b.vx*.25;puck.vy=Math.sin(angle)*power+b.vy*.25;botShootCooldown=24;playHitSound();break}}}
+  }
  }
- drawRink();drawPlayer(player,true);for(const b of [...teammateBots,...opponentBots])drawPlayer(b,false);drawPuck();
- requestAnimationFrame(loop);
+ drawRink();drawPlayer(player,true);for(const b of [...teammateBots,...opponentBots])drawPlayer(b,false);drawPuck();requestAnimationFrame(loop);
 }
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(running)tryShoot()}if(e.code==='Escape'&&running)showResult(true)});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(running&&!(onlineMatch.active&&!onlineMatch.host))tryShoot()}if(e.code==='Escape'&&running&&!onlineMatch.active)showResult(true)});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
 const joystick=$('joystick'),knob=$('knob');let joyActive=false;
 function handleJoy(x,y){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=x-cx,dy=y-cy;const max=r.width/2-10,dist=Math.hypot(dx,dy);if(dist>max){dx=dx/dist*max;dy=dy/dist*max}joyX=dx/max;joyY=dy/max;knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`}
@@ -1584,13 +1645,7 @@ applyControlPositions();
 })();
 
 resetPuck(0);loop();syncMusicButton();
-  // Исправление начального экрана
-document.querySelectorAll('.overlay').forEach(screen => {
-  screen.classList.add('hidden');
-});
 
-document.getElementById('resultScreen')?.classList.add('hidden');
-document.getElementById('menuScreen')?.classList.remove('hidden');
 </script>
 </body>
 </html>
