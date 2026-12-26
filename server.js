@@ -26,6 +26,9 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: "10kb" }));
 
+// Раздача файлов игры, включая фото в папке assets
+app.use(express.static(__dirname));
+
 const server = http.createServer(app);
 
 const wss = new WebSocketServer({
