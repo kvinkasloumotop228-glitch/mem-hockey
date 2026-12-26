@@ -1395,13 +1395,28 @@ function constrainSkaterToRink(p){
 }
 function collidePlayers(a,b){
  const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),min=PLAYER_R*2;
- if(dist<min&&dist>.01){
-  const nx=dx/dist,ny=dy/dist,overlap=min-dist;
-  a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;
-  b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;
+ if(dist<min){
+  // If both skaters overlap at the exact same point, use a stable fallback axis.
+  const nx=dist>.001?dx/dist:1,ny=dist>.001?dy/dist:0,overlap=min-dist;
+  const minX=PLAYER_R+10,maxX=W-PLAYER_R-10,minY=PLAYER_R+10,maxY=H-PLAYER_R-10;
+  // Calculate how far each skater can be moved apart without crossing the boards.
+  const room=(p,sx,sy)=>{
+   let r=Infinity;
+   if(sx>0)r=Math.min(r,(maxX-p.x)/sx);else if(sx<0)r=Math.min(r,(minX-p.x)/sx);
+   if(sy>0)r=Math.min(r,(maxY-p.y)/sy);else if(sy<0)r=Math.min(r,(minY-p.y)/sy);
+   return Math.max(0,r);
+  };
+  const roomA=room(a,-nx,-ny),roomB=room(b,nx,ny),total=roomA+roomB;
+  if(total>0){
+   // Share the correction according to available space. A skater against a
+   // board gives the missing part of the correction to the other skater.
+   const moveA=Math.min(roomA,overlap*(roomA/total));
+   const moveB=Math.min(roomB,overlap-moveA);
+   a.x-=nx*moveA;a.y-=ny*moveA;
+   b.x+=nx*moveB;b.y+=ny*moveB;
+  }
   const dvx=a.vx-b.vx,dvy=a.vy-b.vy,dot=dvx*nx+dvy*ny;
   if(dot>0){a.vx-=dot*.8*nx;a.vy-=dot*.8*ny;b.vx+=dot*.8*nx;b.vy+=dot*.8*ny}
-  // Collision separation can push a skater beyond the rink edge.
   constrainSkaterToRink(a);constrainSkaterToRink(b);
  }
 }
