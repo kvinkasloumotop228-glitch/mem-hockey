@@ -487,7 +487,18 @@ body.match-active #snowfall{z-index:4}
 }
 
 
-#settingsScreen{z-index:120;overflow-y:auto;padding:16px}.settings-panel{width:min(760px,96vw);max-height:92dvh;overflow-y:auto;background:linear-gradient(145deg,#172b46,#263f60);color:#fff;border:3px solid #9de7ff;border-radius:22px;padding:22px;box-shadow:0 12px 40px #0008}.settings-panel h2{text-align:center;margin:0 0 14px;font-size:clamp(22px,4vw,32px)}.settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}.settings-tabs button,.settings-action,.keybind-row button{border:2px solid #8bdcf7;border-radius:12px;padding:10px;background:#315577;color:white;font-weight:800;cursor:pointer}.settings-tabs button.active{background:#e4a52e;color:#172b46}.settings-section{display:none;background:#ffffff12;border-radius:14px;padding:14px}.settings-section.active{display:block}.settings-section h3{margin-bottom:8px}.settings-section p{margin:8px 0;color:#e1f3ff}.keybind-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff30}.keybind-row button{min-width:110px;background:#e6f7ff;color:#17324b}.settings-footer{display:flex;justify-content:center;gap:10px;margin-top:14px}.settings-action{min-width:120px}#performanceHud{position:fixed;z-index:70;top:8px;left:8px;padding:6px 9px;border-radius:8px;background:#071827cc;color:#b8ffcf;font:700 13px monospace;pointer-events:none;display:none}@media(max-width:520px){.settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-panel{padding:14px}.keybind-row{font-size:13px}}
+#settingsScreen{z-index:120;overflow-y:auto;padding:16px}.settings-panel{width:min(760px,96vw);max-height:92dvh;overflow-y:auto;background:linear-gradient(145deg,#172b46,#263f60);color:#fff;border:3px solid #9de7ff;border-radius:22px;padding:22px;box-shadow:0 12px 40px #0008}.settings-panel h2{text-align:center;margin:0 0 14px;font-size:clamp(22px,4vw,32px)}.settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}.settings-tabs button,.settings-action,.keybind-row button{border:2px solid #8bdcf7;border-radius:12px;padding:10px;background:#315577;color:white;font-weight:800;cursor:pointer}.settings-tabs button.active{background:#e4a52e;color:#172b46}.settings-section{display:none;background:#ffffff12;border-radius:14px;padding:14px}.settings-section.active{display:block}.settings-section h3{margin-bottom:8px}.settings-section p{margin:8px 0;color:#e1f3ff}.keybind-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff30}.keybind-row button{min-width:110px;background:#e6f7ff;color:#17324b}.settings-footer{display:flex;justify-content:center;gap:10px;margin-top:14px}.settings-action{min-width:120px}.settings-select{display:block;width:100%;margin-top:10px;padding:11px;border-radius:10px;border:2px solid #8bdcf7;background:#eaf7ff;color:#15283a;font-weight:800}
+#performanceHud{background:#ffffffe8!important;color:#050505!important;border:2px solid #222;box-shadow:0 2px 8px #0005;touch-action:none;user-select:none}
+#performanceHud button{display:none;margin-left:8px;border:1px solid #111;border-radius:7px;background:#111;color:#fff;padding:4px 8px;font-weight:800}
+#performanceHud.editing{z-index:200005!important;outline:3px dashed #111;cursor:move;pointer-events:auto!important}
+#performanceHud.editing button{display:inline-block}
+#controlEditorBar{z-index:200001!important;pointer-events:auto!important;bottom:8px!important;top:auto!important;left:50%!important;transform:translateX(-50%)!important;background:#101b2bea!important;border:2px solid #fff!important;border-radius:14px!important;padding:8px!important;white-space:normal!important;max-width:96vw!important;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+#controlEditorBar button{pointer-events:auto!important;touch-action:manipulation!important}
+#mobileControls.controls-editing{z-index:200000!important}
+.control-size-row{display:flex;align-items:center;gap:5px;font-size:11px;color:#fff}
+.control-size-row input{width:72px;max-width:18vw}
+#controlEditorBar button{padding:8px 10px!important;border-radius:10px!important}
+#performanceHud{position:fixed;z-index:70;top:8px;left:8px;padding:6px 9px;border-radius:8px;background:#071827cc;color:#b8ffcf;font:700 13px monospace;pointer-events:none;display:none}@media(max-width:520px){.settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-panel{padding:14px}.keybind-row{font-size:13px}}
 </style>
 </head>
 <body>
@@ -562,7 +573,7 @@ body.match-active #snowfall{z-index:4}
 </div>
 
 
-<div class="overlay hidden" id="settingsScreen"><div class="settings-panel"><h2>⚙️ НАСТРОЙКИ</h2><div class="settings-tabs"><button class="active" data-settings-tab="controls">🎮 Управление</button><button data-settings-tab="keyboard">⌨️ Клавиатура</button><button data-settings-tab="graphics">🖥️ Графика</button><button data-settings-tab="network">🌐 Сеть</button></div><section class="settings-section active" data-settings-section="controls"><h3>Экранное управление</h3><p>Передвинь джойстик и кнопки туда, где удобно.</p><button class="settings-action" id="settingsEditControls">Настроить кнопки</button></section><section class="settings-section" data-settings-section="keyboard"><h3>Назначение клавиш</h3><p>Нажми действие, затем нужную клавишу.</p><div id="keybindList"></div><button class="settings-action" id="resetKeybinds">Сбросить клавиши</button></section><section class="settings-section" data-settings-section="graphics"><h3>Производительность</h3><label><input type="checkbox" id="showFpsToggle"> Показывать FPS</label><p>Количество кадров в секунду.</p></section><section class="settings-section" data-settings-section="network"><h3>Состояние сети</h3><label><input type="checkbox" id="showPingToggle"> Показывать пинг</label><p>Задержка ответа сервера игры.</p></section><div class="settings-footer"><button class="settings-action" id="settingsBack">Назад в меню</button></div></div></div><div id="performanceHud">FPS: -- | Пинг: -- ms</div>
+<div class="overlay hidden" id="settingsScreen"><div class="settings-panel"><h2>⚙️ НАСТРОЙКИ</h2><div class="settings-tabs"><button class="active" data-settings-tab="controls">🎮 Управление</button><button data-settings-tab="keyboard">⌨️ Клавиатура</button><button data-settings-tab="graphics">🖥️ Графика</button><button data-settings-tab="network">🌐 Сеть</button></div><section class="settings-section active" data-settings-section="controls"><h3>Экранное управление</h3><p>Передвинь джойстик и кнопки туда, где удобно.</p><button class="settings-action" id="settingsEditControls">Настроить кнопки</button></section><section class="settings-section" data-settings-section="keyboard"><h3>Назначение клавиш</h3><p>Нажми действие, затем нужную клавишу.</p><div id="keybindList"></div><button class="settings-action" id="resetKeybinds">Сбросить клавиши</button></section><section class="settings-section" data-settings-section="graphics"><h3>Производительность</h3><label><input type="checkbox" id="showFpsToggle"> Показывать FPS</label><p>Ограничение FPS (зависит от экрана устройства):</p><select id="fpsLimitSelect" class="settings-select"></select></section><section class="settings-section" data-settings-section="network"><h3>Состояние сети</h3><label><input type="checkbox" id="showPingToggle"> Показывать пинг</label><p>Задержка ответа сервера игры.</p><button class="settings-action" id="editHudPosition">Переместить показатели</button></section><div class="settings-footer"><button class="settings-action" id="settingsBack">Назад в меню</button></div></div></div><div id="performanceHud">FPS: -- | Пинг: -- ms <button id="hudPositionDone" type="button">Готово</button></div>
 <div class="overlay hidden festive-bg" id="playChoiceScreen">
  <div class="menu-box festive-box" style="max-width:560px">
   <div class="garland">🏒 🌍 🤖</div><h2>ВЫБЕРИ РЕЖИМ</h2>
@@ -668,7 +679,7 @@ body.match-active #snowfall{z-index:4}
 <h1>🏒 ХОККЕЙ</h1><div class="player-hud" id="playerHud"></div><div class="score" id="score">0 — 0</div><div class="info" id="status"></div>
 <div class="rink-frame"><canvas id="game" width="900" height="500"></canvas></div>
 <div class="controls" id="desktopHint">Движение: WASD / Стрелки · Удар: Пробел · Меню: Esc</div>
-<div class="mobile-controls" id="mobileControls"><div class="joystick-zone" id="joystick"><div class="joystick-knob" id="knob"></div></div><div class="action-btns"><div class="btn btn-shoot" id="btnShoot">🏒</div><div class="btn" id="btnPause">⏸</div></div></div><div id="controlEditorBar" style="display:none;position:fixed;z-index:1001;left:50%;bottom:10px;top:auto;transform:translateX(-50%);background:transparent;color:white;padding:0;border:0;box-shadow:none;white-space:nowrap;font-weight:700;pointer-events:none"><button id="controlDone" style="pointer-events:auto;padding:9px 16px;border:1px solid #ffffff88;border-radius:22px;background:#168b65ee;color:white;font-weight:800;box-shadow:0 2px 8px #0005">ГОТОВО</button> <button id="controlReset" title="Сбросить расположение" style="pointer-events:auto;padding:9px 12px;border:1px solid #ffffff66;border-radius:50%;background:#20384ddd;color:white;font-weight:800">↺</button></div>
+<div class="mobile-controls" id="mobileControls"><div class="joystick-zone" id="joystick"><div class="joystick-knob" id="knob"></div></div><div class="action-btns"><div class="btn btn-shoot" id="btnShoot">🏒</div><div class="btn" id="btnPause">⏸</div></div></div><div id="controlEditorBar" style="display:none;position:fixed;z-index:1001;left:50%;bottom:10px;top:auto;transform:translateX(-50%);background:transparent;color:white;padding:0;border:0;box-shadow:none;white-space:nowrap;font-weight:700;pointer-events:none"><div class="control-size-row">Джойстик <input type="range" min="70" max="190" step="5" data-control-size="joystick"></div><div class="control-size-row">Бросок <input type="range" min="44" max="130" step="2" data-control-size="btnShoot"></div><div class="control-size-row">Пауза <input type="range" min="44" max="130" step="2" data-control-size="btnPause"></div><button id="controlDone" type="button" style="background:#168b65ee;color:white;font-weight:800">ГОТОВО</button> <button id="controlReset" type="button" title="Сбросить расположение и размеры" style="background:#20384ddd;color:white;font-weight:800">↺ СБРОС</button></div>
 
 <script>
 'use strict';
@@ -1683,7 +1694,9 @@ function drawPuck(){
  ctx.fillStyle='#454c52';ctx.beginPath();ctx.ellipse(puck.x-2,puck.y-2,PUCK_R-1,PUCK_R*.45,0,Math.PI,Math.PI*2);ctx.fill();
  ctx.strokeStyle='#05090c';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(puck.x,puck.y,PUCK_R+1,PUCK_R*.68,0,0,Math.PI*2);ctx.stroke();ctx.restore();
 }
-function loop(){
+function loop(rafTime=performance.now()){
+ if(targetFps>0&&rafTime+1<nextFrameAt){requestAnimationFrame(loop);return}
+ if(targetFps>0)nextFrameAt=rafTime+1000/targetFps;
  updatePerformanceHud(performance.now());
  if(running){
   if(onlineMatch.active&&!onlineMatch.host){
@@ -1719,12 +1732,23 @@ document.querySelectorAll('[data-settings-tab]').forEach(btn=>btn.onclick=()=>{d
 $('settingsEditControls').onclick=()=>{$('settingsScreen').classList.add('hidden');openControlEditor('settings')};
 $('resetKeybinds').onclick=()=>{keyBinds={...DEFAULT_KEYBINDS};saveKeyBinds()};renderKeybinds();
 const HUD_KEY='hockey_performance_hud_v1';const hudPrefs=(()=>{try{return JSON.parse(localStorage.getItem(HUD_KEY)||'{}')}catch{return {}}})();
+const FPS_LIMIT_KEY='hockey_fps_limit_v1';let targetFps=Number(localStorage.getItem(FPS_LIMIT_KEY)||'0'),nextFrameAt=0;
+const fpsOptions=matchMedia('(pointer:coarse)').matches?[30,60,120,0]:[30,60,120,144,165,240,360,450,0];
+$('fpsLimitSelect').innerHTML=fpsOptions.map(v=>'<option value="'+v+'">'+(v?v+' FPS':'Без ограничения')+'</option>').join('');
+if(!fpsOptions.includes(targetFps))targetFps=0;$('fpsLimitSelect').value=String(targetFps);
+$('fpsLimitSelect').onchange=()=>{targetFps=Number($('fpsLimitSelect').value)||0;localStorage.setItem(FPS_LIMIT_KEY,String(targetFps));nextFrameAt=0};
 $('showFpsToggle').checked=!!hudPrefs.fps;$('showPingToggle').checked=!!hudPrefs.ping;
-function updateHudPrefs(){hudPrefs.fps=$('showFpsToggle').checked;hudPrefs.ping=$('showPingToggle').checked;localStorage.setItem(HUD_KEY,JSON.stringify(hudPrefs));$('performanceHud').style.display=(hudPrefs.fps||hudPrefs.ping)?'block':'none'}
+let fpsFrames=0,fpsStamp=performance.now(),currentFps=0,currentPing=null,hudPositionEdit=false;
+const HUD_POS_KEY='hockey_hud_position_v1';
+try{const p=JSON.parse(localStorage.getItem(HUD_POS_KEY)||'null');if(p){$('performanceHud').style.left=(p.x*100)+'vw';$('performanceHud').style.top=(p.y*100)+'vh';$('performanceHud').style.right='auto'}}catch{}
+function updateHudPrefs(){hudPrefs.fps=$('showFpsToggle').checked;hudPrefs.ping=$('showPingToggle').checked;localStorage.setItem(HUD_KEY,JSON.stringify(hudPrefs));$('performanceHud').style.display=(hudPrefs.fps||hudPrefs.ping||hudPositionEdit)?'block':'none'}
 $('showFpsToggle').onchange=updateHudPrefs;$('showPingToggle').onchange=updateHudPrefs;updateHudPrefs();
-let fpsFrames=0,fpsStamp=performance.now(),currentFps=0,currentPing=null;
-function updatePerformanceHud(now){fpsFrames++;if(now-fpsStamp>=500){currentFps=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;const parts=[];if(hudPrefs.fps)parts.push('FPS: '+currentFps);if(hudPrefs.ping)parts.push('Пинг: '+(currentPing===null?'--':currentPing)+' ms');$('performanceHud').textContent=parts.join(' | ')}}
+function updatePerformanceHud(now){fpsFrames++;if(now-fpsStamp>=500){currentFps=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;const parts=[];if(hudPrefs.fps)parts.push('FPS: '+currentFps);if(hudPrefs.ping)parts.push('Пинг: '+(currentPing===null?'--':currentPing)+' ms');$('performanceHud').childNodes[0].textContent=parts.join(' | ')}}
 setInterval(async()=>{if(!hudPrefs.ping)return;const t=performance.now();try{await fetch('/?ping='+Date.now(),{method:'HEAD',cache:'no-store'});currentPing=Math.round(performance.now()-t)}catch{currentPing=null}},2500);
+function beginHudPositionEdit(){hudPositionEdit=true;$('settingsScreen').classList.add('hidden');$('performanceHud').style.display='block';$('performanceHud').classList.add('editing')}
+function finishHudPositionEdit(){hudPositionEdit=false;$('performanceHud').classList.remove('editing');updateHudPrefs();$('settingsScreen').classList.remove('hidden')}
+$('editHudPosition').onclick=beginHudPositionEdit;$('hudPositionDone').onclick=finishHudPositionEdit;
+(()=>{const el=$('performanceHud');let drag=null;el.addEventListener('pointerdown',e=>{if(!hudPositionEdit||e.target.closest('button'))return;e.preventDefault();const r=el.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top};el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!drag)return;const x=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-drag.dx)),y=Math.max(0,Math.min(innerHeight-el.offsetHeight,e.clientY-drag.dy));el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto'});const done=()=>{if(!drag)return;drag=null;const r=el.getBoundingClientRect();localStorage.setItem(HUD_POS_KEY,JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))};el.addEventListener('pointerup',done);el.addEventListener('pointercancel',done)})();
 const joystick=$('joystick'),knob=$('knob');let joyActive=false;
 function handleJoy(x,y){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=x-cx,dy=y-cy;const max=r.width/2-10,dist=Math.hypot(dx,dy);if(dist>max){dx=dx/dist*max;dy=dy/dist*max}joyX=dx/max;joyY=dy/max;knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`}
 function resetJoy(){joyX=joyY=0;knob.style.transform='translate(-50%,-50%)';joyActive=false}
@@ -1744,14 +1768,16 @@ btnPause.addEventListener('click',()=>{if(running)showResult(true)});
 // Редактор расположения мобильных кнопок: позиции сохраняются на устройстве.
 const controlParts=[$('joystick'),$('btnShoot'),$('btnPause')];
 let controlEditMode=false;
-const CONTROL_POS_KEY='hockey_mobile_controls_v1';
+const CONTROL_POS_KEY='hockey_mobile_controls_v1',CONTROL_SIZE_KEY='hockey_mobile_control_sizes_v1';
 function loadControlPositions(){try{return JSON.parse(localStorage.getItem(CONTROL_POS_KEY)||'{}')}catch{return {}}}
+function loadControlSizes(){try{return JSON.parse(localStorage.getItem(CONTROL_SIZE_KEY)||'{}')}catch{return {}}}
 function applyControlPositions(){
- const saved=loadControlPositions();
- controlParts.forEach(el=>{const pos=saved[el.id];if(!pos)return;el.style.position='fixed';el.style.left=(pos.x*100)+'vw';el.style.top=(pos.y*100)+'vh';el.style.right='auto';el.style.bottom='auto';el.style.transform='none';});
+ const saved=loadControlPositions(),sizes=loadControlSizes();
+ controlParts.forEach(el=>{const pos=saved[el.id];if(pos){el.style.position='fixed';el.style.left=(pos.x*100)+'vw';el.style.top=(pos.y*100)+'vh';el.style.right='auto';el.style.bottom='auto';el.style.transform='none'}const size=Number(sizes[el.id]);if(size>0){el.style.width=size+'px';el.style.height=size+'px'}});
+ document.querySelectorAll('[data-control-size]').forEach(input=>{const el=$(input.dataset.controlSize);input.value=Math.round(sizes[input.dataset.controlSize]||el.getBoundingClientRect().width)});
 }
 function saveControlPosition(el){const r=el.getBoundingClientRect(),saved=loadControlPositions();saved[el.id]={x:Math.max(0,Math.min(1,r.left/innerWidth)),y:Math.max(0,Math.min(1,r.top/innerHeight))};localStorage.setItem(CONTROL_POS_KEY,JSON.stringify(saved));}
-function setControlEditMode(on){controlEditMode=on;$('controlEditorBar').style.display=on?'block':'none';$('mobileControls').style.zIndex=on?'999':'50';controlParts.forEach(el=>{el.style.touchAction=on?'none':'';el.style.outline=on?'2px dashed #ffe66d':'';el.style.cursor=on?'move':'';});}
+function setControlEditMode(on){controlEditMode=on;$('controlEditorBar').style.display=on?'flex':'none';$('controlEditorBar').style.pointerEvents='auto';$('mobileControls').style.zIndex=on?'200000':'50';controlParts.forEach(el=>{el.style.touchAction=on?'none':'';el.style.outline=on?'2px dashed #ffe66d':'';el.style.cursor=on?'move':'';});}
 controlParts.forEach(el=>{
  let drag=null;
  el.addEventListener('pointerdown',e=>{if(!controlEditMode)return;e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top};el.setPointerCapture(e.pointerId)});
@@ -1771,7 +1797,7 @@ function openControlEditor(returnTo){
 }
 $('btnEditControls').onclick=()=>openControlEditor('pause');
 $('btnMenuEditControls').onclick=()=>openControlEditor('menu');
-$('controlDone').onclick=()=>{
+function finishControlEditor(){
  setControlEditMode(false);
  $('mobileControls').classList.remove('controls-editing');
  if(controlEditorReturn==='menu'){
@@ -1779,8 +1805,13 @@ $('controlDone').onclick=()=>{
   $('menuScreen').classList.remove('hidden');
  } else if(controlEditorReturn==='settings') $('settingsScreen').classList.remove('hidden');
  else resultScreen.classList.remove('hidden');
-};
-$('controlReset').onclick=()=>{localStorage.removeItem(CONTROL_POS_KEY);controlParts.forEach(el=>{el.style.position='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform=''});applyControlPositions()};
+}
+$('controlDone').onclick=finishControlEditor;
+$('controlDone').addEventListener('pointerup',e=>{if(controlEditMode){e.preventDefault();finishControlEditor()}});
+function resetControlEditor(){localStorage.removeItem(CONTROL_POS_KEY);localStorage.removeItem(CONTROL_SIZE_KEY);controlParts.forEach(el=>{el.style.position='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform='';el.style.width='';el.style.height=''});applyControlPositions()}
+$('controlReset').onclick=resetControlEditor;
+$('controlReset').addEventListener('pointerup',e=>{if(controlEditMode){e.preventDefault();resetControlEditor()}});
+document.querySelectorAll('[data-control-size]').forEach(input=>input.addEventListener('input',()=>{const el=$(input.dataset.controlSize),size=Number(input.value);el.style.width=size+'px';el.style.height=size+'px';const saved=loadControlSizes();saved[el.id]=size;localStorage.setItem(CONTROL_SIZE_KEY,JSON.stringify(saved))}));
 $('btnContinue').addEventListener('click',()=>setControlEditMode(false));
 applyControlPositions();
 
