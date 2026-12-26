@@ -1796,7 +1796,8 @@ function openControlEditor(returnTo){
  setControlEditMode(true);
 }
 $('btnEditControls').onclick=()=>openControlEditor('pause');
-$('btnMenuEditControls').onclick=()=>openControlEditor('menu');
+const btnMenuEditControls=$('btnMenuEditControls');
+if(btnMenuEditControls) btnMenuEditControls.onclick=()=>openControlEditor('menu');
 function finishControlEditor(){
  setControlEditMode(false);
  $('mobileControls').classList.remove('controls-editing');
