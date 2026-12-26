@@ -486,6 +486,8 @@ body.match-active #snowfall{z-index:4}
   #menuScreen .showcase-play { min-height:62px !important; }
 }
 
+
+#settingsScreen{z-index:120;overflow-y:auto;padding:16px}.settings-panel{width:min(760px,96vw);max-height:92dvh;overflow-y:auto;background:linear-gradient(145deg,#172b46,#263f60);color:#fff;border:3px solid #9de7ff;border-radius:22px;padding:22px;box-shadow:0 12px 40px #0008}.settings-panel h2{text-align:center;margin:0 0 14px;font-size:clamp(22px,4vw,32px)}.settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}.settings-tabs button,.settings-action,.keybind-row button{border:2px solid #8bdcf7;border-radius:12px;padding:10px;background:#315577;color:white;font-weight:800;cursor:pointer}.settings-tabs button.active{background:#e4a52e;color:#172b46}.settings-section{display:none;background:#ffffff12;border-radius:14px;padding:14px}.settings-section.active{display:block}.settings-section h3{margin-bottom:8px}.settings-section p{margin:8px 0;color:#e1f3ff}.keybind-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff30}.keybind-row button{min-width:110px;background:#e6f7ff;color:#17324b}.settings-footer{display:flex;justify-content:center;gap:10px;margin-top:14px}.settings-action{min-width:120px}#performanceHud{position:fixed;z-index:70;top:8px;left:8px;padding:6px 9px;border-radius:8px;background:#071827cc;color:#b8ffcf;font:700 13px monospace;pointer-events:none;display:none}@media(max-width:520px){.settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-panel{padding:14px}.keybind-row{font-size:13px}}
 </style>
 </head>
 <body>
@@ -545,7 +547,7 @@ body.match-active #snowfall{z-index:4}
       <button class="showcase-card showcase-play" id="btnPlay"><span class="showcase-icon">🏒</span><strong>ИГРАТЬ</strong><small>Начать хоккейный матч</small></button>
       <button class="showcase-card" id="btnBots"><span class="showcase-icon">🤖</span><strong>С БОТАМИ</strong><small>1 на 1, 2 на 2, 3 на 3</small></button>
       <button class="showcase-card" id="btnOnline"><span class="showcase-icon">🌐</span><strong>ОНЛАЙН</strong><small>Играть с другими игроками</small></button>
-      <button class="showcase-card" id="btnMenuEditControls"><span class="showcase-icon">🎮</span><strong>УПРАВЛЕНИЕ</strong><small>Настроить кнопки и джойстик</small></button>
+      <button class="showcase-card" id="btnSettings"><span class="showcase-icon">⚙️</span><strong>НАСТРОЙКИ</strong><small>Клавиши, управление, FPS и пинг</small></button>
       <button class="showcase-card" id="btnOpenNews"><span class="showcase-icon">🔥</span><strong>МЕМЫ И НОВОСТИ</strong><small>Что нового в мем-хоккее</small></button>
       <button class="showcase-card" id="btnOpenTop"><span class="showcase-icon">🏆</span><strong>ТОП ИГРОКОВ</strong><small>Рейтинг Elo и игровое время</small></button>
       <button class="showcase-card" id="btnOpenShop"><span class="showcase-icon">🛍️</span><strong>МАГАЗИН СКИНОВ</strong><small>Собери свою мем-команду</small></button>
@@ -560,6 +562,7 @@ body.match-active #snowfall{z-index:4}
 </div>
 
 
+<div class="overlay hidden" id="settingsScreen"><div class="settings-panel"><h2>⚙️ НАСТРОЙКИ</h2><div class="settings-tabs"><button class="active" data-settings-tab="controls">🎮 Управление</button><button data-settings-tab="keyboard">⌨️ Клавиатура</button><button data-settings-tab="graphics">🖥️ Графика</button><button data-settings-tab="network">🌐 Сеть</button></div><section class="settings-section active" data-settings-section="controls"><h3>Экранное управление</h3><p>Передвинь джойстик и кнопки туда, где удобно.</p><button class="settings-action" id="settingsEditControls">Настроить кнопки</button></section><section class="settings-section" data-settings-section="keyboard"><h3>Назначение клавиш</h3><p>Нажми действие, затем нужную клавишу.</p><div id="keybindList"></div><button class="settings-action" id="resetKeybinds">Сбросить клавиши</button></section><section class="settings-section" data-settings-section="graphics"><h3>Производительность</h3><label><input type="checkbox" id="showFpsToggle"> Показывать FPS</label><p>Количество кадров в секунду.</p></section><section class="settings-section" data-settings-section="network"><h3>Состояние сети</h3><label><input type="checkbox" id="showPingToggle"> Показывать пинг</label><p>Задержка ответа сервера игры.</p></section><div class="settings-footer"><button class="settings-action" id="settingsBack">Назад в меню</button></div></div></div><div id="performanceHud">FPS: -- | Пинг: -- ms</div>
 <div class="overlay hidden festive-bg" id="playChoiceScreen">
  <div class="menu-box festive-box" style="max-width:560px">
   <div class="garland">🏒 🌍 🤖</div><h2>ВЫБЕРИ РЕЖИМ</h2>
@@ -1088,6 +1091,14 @@ let difficulty='normal',running=false,scoreP=0,scoreAI=0,matchEnded=false,botSho
 const WIN_SCORE=5,GOAL_WIDTH=120,GOAL_DEPTH=28,PLAYER_R=25,PUCK_R=15,FRICTION=.985,MAX_SPEED=11;
 const DIFF={easy:{speed:.24,maxSpeed:3.4,reaction:.46,shootChance:.025},normal:{speed:.32,maxSpeed:4.2,reaction:.64,shootChance:.045},hard:{speed:.50,maxSpeed:6,reaction:.92,shootChance:.095}};
 const keys={};let joyX=0,joyY=0;
+const KEYBINDS_KEY='hockey_keyboard_bindings_v1',DEFAULT_KEYBINDS={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',shoot:'Space',pause:'Escape'};
+let keyBinds={...DEFAULT_KEYBINDS};try{keyBinds={...DEFAULT_KEYBINDS,...JSON.parse(localStorage.getItem(KEYBINDS_KEY)||'{}')}}catch{}
+const KEY_ACTIONS=[['up','Движение вверх'],['down','Движение вниз'],['left','Движение влево'],['right','Движение вправо'],['shoot','Бросок'],['pause','Пауза']];
+const isActionDown=action=>!!keys[keyBinds[action]];
+let waitingForKey=null;
+function keyLabel(code){if(code==='Space')return 'Пробел';if(code==='Escape')return 'Esc';return code.replace(/^Key/,'').replace(/^Arrow/,'Стрелка ')}
+function renderKeybinds(){const list=$('keybindList');if(!list)return;list.innerHTML=KEY_ACTIONS.map(([id,label])=>'<div class="keybind-row"><span>'+label+'</span><button type="button" data-bind="'+id+'">'+keyLabel(keyBinds[id])+'</button></div>').join('');list.querySelectorAll('[data-bind]').forEach(btn=>btn.onclick=()=>{waitingForKey=btn.dataset.bind;btn.textContent='Нажми клавишу…'})}
+function saveKeyBinds(){localStorage.setItem(KEYBINDS_KEY,JSON.stringify(keyBinds));renderKeybinds()}
 function setDifficulty(d){difficulty=d;document.querySelectorAll('.diff-btn').forEach(b=>b.classList.toggle('active',b.dataset.diff===d))}
 document.querySelectorAll('.diff-btn').forEach(b=>b.addEventListener('click',()=>setDifficulty(b.dataset.diff)));
 
@@ -1249,10 +1260,10 @@ const onlineMatch={active:false,host:false,playerIndex:-1,teamSize:1,players:[],
 let onlineRemoteSkaters=[];
 function onlineSend(payload){if(onlineSocket&&onlineSocket.readyState===WebSocket.OPEN)onlineSocket.send(JSON.stringify({type:'game',payload}))}
 function onlineReadInput(){
- const ax=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyX*1.25;
- const ay=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joyY*1.25;
+ const ax=(isActionDown('right')?1:0)-(isActionDown('left')?1:0)+joyX*1.25;
+ const ay=(isActionDown('down')?1:0)-(isActionDown('up')?1:0)+joyY*1.25;
  const len=Math.hypot(ax,ay),scale=len>1?1/len:1;
- return {ax:ax*scale,ay:ay*scale,shoot:!!keys.Space};
+ return {ax:ax*scale,ay:ay*scale,shoot:isActionDown('shoot')};
 }
 function onlineMoveSkater(sk,input,index){
  const spd=player.baseSpeed*sensitivity;
@@ -1527,7 +1538,7 @@ function collidePlayers(a,b){
 }
 function movePlayer(p,isAI){
  let ax=0,ay=0;const d=DIFF[difficulty];
- if(!isAI){const spd=player.baseSpeed*sensitivity;if(keys.KeyW||keys.ArrowUp)ay-=spd;if(keys.KeyS||keys.ArrowDown)ay+=spd;if(keys.KeyA||keys.ArrowLeft)ax-=spd;if(keys.KeyD||keys.ArrowRight)ax+=spd;ax+=joyX*spd*1.25;ay+=joyY*spd*1.25}
+ if(!isAI){const spd=player.baseSpeed*sensitivity;if(isActionDown('up'))ay-=spd;if(isActionDown('down'))ay+=spd;if(isActionDown('left'))ax-=spd;if(isActionDown('right'))ax+=spd;ax+=joyX*spd*1.25;ay+=joyY*spd*1.25}
  else{
   const side=p.teamSide||1;
   // Only the closest skater on each team attacks the puck. Teammates keep their lanes.
@@ -1673,6 +1684,7 @@ function drawPuck(){
  ctx.strokeStyle='#05090c';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(puck.x,puck.y,PUCK_R+1,PUCK_R*.68,0,0,Math.PI*2);ctx.stroke();ctx.restore();
 }
 function loop(){
+ updatePerformanceHud(performance.now());
  if(running){
   if(onlineMatch.active&&!onlineMatch.host){
     onlineMatch.frame++;if(onlineMatch.frame%3===0)onlineSend({kind:'input',...onlineReadInput()});
@@ -1696,8 +1708,23 @@ function loop(){
  }
  drawRink();drawPlayer(player,true);for(const b of onlineMatch.active?onlineRemoteSkaters:[...teammateBots,...opponentBots])drawPlayer(b,false);drawPuck();requestAnimationFrame(loop);
 }
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(running&&!(onlineMatch.active&&!onlineMatch.host))tryShoot()}if(e.code==='Escape'&&running&&!onlineMatch.active)showResult(true)});
+window.addEventListener('keydown',e=>{
+ if(waitingForKey){e.preventDefault();e.stopPropagation();const action=waitingForKey;const duplicate=Object.keys(keyBinds).find(k=>k!==action&&keyBinds[k]===e.code);if(duplicate)keyBinds[duplicate]=DEFAULT_KEYBINDS[duplicate];keyBinds[action]=e.code;waitingForKey=null;saveKeyBinds();return}
+ keys[e.code]=true;if(e.code===keyBinds.shoot){e.preventDefault();if(running&&!(onlineMatch.active&&!onlineMatch.host))tryShoot()}if(e.code===keyBinds.pause&&running&&!onlineMatch.active)showResult(true)
+});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
+$('btnSettings').onclick=()=>{$('menuScreen').classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
+$('settingsBack').onclick=()=>{$('settingsScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden')};
+document.querySelectorAll('[data-settings-tab]').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('[data-settings-tab]').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('[data-settings-section]').forEach(sec=>sec.classList.toggle('active',sec.dataset.settingsSection===btn.dataset.settingsTab))});
+$('settingsEditControls').onclick=()=>{$('settingsScreen').classList.add('hidden');openControlEditor('settings')};
+$('resetKeybinds').onclick=()=>{keyBinds={...DEFAULT_KEYBINDS};saveKeyBinds()};renderKeybinds();
+const HUD_KEY='hockey_performance_hud_v1';const hudPrefs=(()=>{try{return JSON.parse(localStorage.getItem(HUD_KEY)||'{}')}catch{return {}}})();
+$('showFpsToggle').checked=!!hudPrefs.fps;$('showPingToggle').checked=!!hudPrefs.ping;
+function updateHudPrefs(){hudPrefs.fps=$('showFpsToggle').checked;hudPrefs.ping=$('showPingToggle').checked;localStorage.setItem(HUD_KEY,JSON.stringify(hudPrefs));$('performanceHud').style.display=(hudPrefs.fps||hudPrefs.ping)?'block':'none'}
+$('showFpsToggle').onchange=updateHudPrefs;$('showPingToggle').onchange=updateHudPrefs;updateHudPrefs();
+let fpsFrames=0,fpsStamp=performance.now(),currentFps=0,currentPing=null;
+function updatePerformanceHud(now){fpsFrames++;if(now-fpsStamp>=500){currentFps=Math.round(fpsFrames*1000/(now-fpsStamp));fpsFrames=0;fpsStamp=now;const parts=[];if(hudPrefs.fps)parts.push('FPS: '+currentFps);if(hudPrefs.ping)parts.push('Пинг: '+(currentPing===null?'--':currentPing)+' ms');$('performanceHud').textContent=parts.join(' | ')}}
+setInterval(async()=>{if(!hudPrefs.ping)return;const t=performance.now();try{await fetch('/?ping='+Date.now(),{method:'HEAD',cache:'no-store'});currentPing=Math.round(performance.now()-t)}catch{currentPing=null}},2500);
 const joystick=$('joystick'),knob=$('knob');let joyActive=false;
 function handleJoy(x,y){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=x-cx,dy=y-cy;const max=r.width/2-10,dist=Math.hypot(dx,dy);if(dist>max){dx=dx/dist*max;dy=dy/dist*max}joyX=dx/max;joyY=dy/max;knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`}
 function resetJoy(){joyX=joyY=0;knob.style.transform='translate(-50%,-50%)';joyActive=false}
@@ -1736,6 +1763,7 @@ let controlEditorReturn='pause';
 function openControlEditor(returnTo){
  controlEditorReturn=returnTo;
  if(returnTo==='menu') $('menuScreen').classList.add('hidden');
+ else if(returnTo==='settings') $('settingsScreen').classList.add('hidden');
  else resultScreen.classList.add('hidden');
  $('mobileControls').classList.add('show','controls-editing');
  applyControlPositions();
@@ -1749,7 +1777,8 @@ $('controlDone').onclick=()=>{
  if(controlEditorReturn==='menu'){
   $('mobileControls').classList.remove('show');
   $('menuScreen').classList.remove('hidden');
- } else resultScreen.classList.remove('hidden');
+ } else if(controlEditorReturn==='settings') $('settingsScreen').classList.remove('hidden');
+ else resultScreen.classList.remove('hidden');
 };
 $('controlReset').onclick=()=>{localStorage.removeItem(CONTROL_POS_KEY);controlParts.forEach(el=>{el.style.position='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.transform=''});applyControlPositions()};
 $('btnContinue').addEventListener('click',()=>setControlEditMode(false));
