@@ -361,26 +361,39 @@ function leaveRoom(ws) {
   const room = rooms.get(roomId);
   if (!room || room.finished) return;
   const leaverIndex = room.players.indexOf(ws);
-  if (leaverIndex < 0) return;
+  if (leaverIndex < 0 || room.disconnected.has(leaverIndex)) return;
 
-  room.finished = true;
+  room.disconnected.add(leaverIndex);
+  penalizeLeaver(ws.player);
   const teamSize = MODES[room.mode] / 2;
   const losingTeam = leaverIndex < teamSize ? "blue" : "red";
-  const winnerTeam = losingTeam === "blue" ? "red" : "blue";
-  penalizeLeaver(ws.player);
+  const remainingOnTeam = room.players.some((player, index) =>
+    (index < teamSize ? "blue" : "red") === losingTeam &&
+    !room.disconnected.has(index) && player.readyState === WebSocket.OPEN
+  );
+  const connected = room.players
+    .map((player, index) => ({ player, index }))
+    .filter(({ player, index }) => !room.disconnected.has(index) && player.readyState === WebSocket.OPEN);
 
-  const result = {
-    type: "forfeit",
-    winnerTeam,
-    losingTeam,
-    leaver: ws.player?.nickname || "Игрок",
-    penaltyMinutes: 20
-  };
-  for (const player of room.players) {
-    playerRooms.delete(player);
-    if (player !== ws && player.readyState === WebSocket.OPEN) send(player, result);
+  if (!remainingOnTeam) {
+    room.finished = true;
+    const result = { type: "forfeit", winnerTeam: losingTeam === "blue" ? "red" : "blue", losingTeam, leaver: ws.player?.nickname || "Игрок", penaltyMinutes: 20 };
+    for (const { player } of connected) {
+      playerRooms.delete(player);
+      send(player, result);
+    }
+    rooms.delete(roomId);
+    return;
   }
-  rooms.delete(roomId);
+
+  for (const { player } of connected) {
+    send(player, { type: "player_left", playerIndex: leaverIndex, nickname: ws.player?.nickname || "Игрок", penaltyMinutes: 20 });
+  }
+
+  if (room.hostIndex === leaverIndex && connected.length) {
+    room.hostIndex = connected[0].index;
+    for (const { player } of connected) send(player, { type: "host_changed", hostIndex: room.hostIndex });
+  }
 }
 
 function removePlayer(ws) {
@@ -444,7 +457,10 @@ function joinQueue(ws, mode) {
   const room = {
     id: roomId,
     mode,
-    players
+    players,
+    hostIndex: 0,
+    disconnected: new Set(),
+    finished: false
   };
 
   rooms.set(roomId, room);
@@ -541,8 +557,8 @@ wss.on("connection", ws => {
         const senderIndex = room.players.indexOf(ws);
         const teamSize = MODES[room.mode] / 2;
         const payload = data.payload;
-        if (senderIndex < 0 || !payload || typeof payload !== "object" || Array.isArray(payload)) return;
-        if (senderIndex !== 0) {
+        if (senderIndex < 0 || room.disconnected.has(senderIndex) || !payload || typeof payload !== "object" || Array.isArray(payload)) return;
+        if (senderIndex !== room.hostIndex) {
           if (payload.kind !== "input" || typeof payload.shoot !== "boolean") return;
           const ax = Number(payload.ax), ay = Number(payload.ay);
           if (!Number.isFinite(ax) || !Number.isFinite(ay) || Math.abs(ax) > 1.01 || Math.abs(ay) > 1.01) return;
@@ -562,13 +578,9 @@ wss.on("connection", ws => {
           payload
         });
 
-        for (const player of room.players) {
-          if (
-            player !== ws &&
-            player.readyState === WebSocket.OPEN
-          ) {
-            player.send(message);
-          }
+        for (let i = 0; i < room.players.length; i++) {
+          const player = room.players[i];
+          if (player !== ws && !room.disconnected.has(i) && player.readyState === WebSocket.OPEN) player.send(message);
         }
 
         return;
