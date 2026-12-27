@@ -573,7 +573,7 @@ function removePlayer(ws) {
   leaveRoom(ws);
 }
 
-function joinQueue(ws, mode) {
+async function joinQueue(ws, mode) {
   if (!ws.player) {
     send(ws, {
       type: "error",
@@ -595,7 +595,8 @@ function joinQueue(ws, mode) {
     return;
   }
 
-  getActiveBan(ws.player.nickname).then(activeBan => { if(activeBan) send(ws,{type:"error",message:`Бан до ${new Date(activeBan.banned_until).toLocaleString("ru-RU")}. Причина: ${activeBan.reason}${activeBan.comment ? ". "+activeBan.comment : ""}`}); }).catch(error=>console.error("Ban lookup error:",error));
+  let activeBan; try { activeBan = await getActiveBan(ws.player.nickname); } catch(error) { console.error("Ban lookup error:",error); send(ws,{type:"error",message:"Не удалось проверить бан. Попробуй позже."}); return; }
+  if(activeBan) { send(ws,{type:"error",message:`Бан до ${new Date(activeBan.banned_until).toLocaleString("ru-RU")}. Причина: ${activeBan.reason}${activeBan.comment ? ". "+activeBan.comment : ""}`}); return; }
   const banUntil = onlineBans.get(nicknameKey(ws.player.nickname)) || 0;
   if (banUntil > Date.now()) {
     const minutes = Math.ceil((banUntil - Date.now()) / 60000);
@@ -714,7 +715,7 @@ wss.on("connection", ws => {
 
       // Поиск соперника
       if (data.type === "join") {
-        joinQueue(ws, data.mode);
+        await joinQueue(ws, data.mode);
         return;
       }
 
