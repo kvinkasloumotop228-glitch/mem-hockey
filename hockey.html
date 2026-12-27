@@ -1035,7 +1035,7 @@ function loadMatchHistory(){try{const v=JSON.parse(localStorage.getItem(MATCH_HI
 let matchHistory=loadMatchHistory(),matchStartedAt=0,playedTimeLastAt=0;
 function saveMatchHistory(){try{localStorage.setItem(MATCH_HISTORY_KEY,JSON.stringify(matchHistory))}catch{}}
 function sendPlayedTime(seconds){if(!currentName||!currentToken||seconds<1)return;fetch(SERVER_URL+'/api/played-time',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,seconds})}).catch(error=>console.warn('Played time save failed:',error));}
-function flushPlayedTime(){const now=Date.now();if(playedTimeLastAt&&running&&!matchEnded&&document.body.classList.contains('match-active'))sendPlayedTime(Math.min(20,Math.floor((now-playedTimeLastAt)/1000)));playedTimeLastAt=now;}
+function flushPlayedTime(){const now=Date.now();if(playedTimeLastAt&&!matchEnded&&document.body.classList.contains('match-active'))sendPlayedTime(Math.min(20,Math.floor((now-playedTimeLastAt)/1000)));playedTimeLastAt=now;}
 setInterval(()=>{const now=Date.now();if(running&&!matchEnded&&document.body.classList.contains('match-active')){if(!playedTimeLastAt)playedTimeLastAt=now;const seconds=Math.min(20,Math.floor((now-playedTimeLastAt)/1000));if(seconds>0){sendPlayedTime(seconds);playedTimeLastAt=now}}else playedTimeLastAt=now},10000);
 function recordMatch(delta){const now=Date.now();matchHistory.push({name:normalizeName(currentName),at:now,eloDelta:delta,seconds:Math.max(0,Math.round((now-matchStartedAt)/1000))});if(matchHistory.length>10000)matchHistory=matchHistory.slice(-10000);saveMatchHistory();flushPlayedTime()}
 async function renderTop(){
@@ -1589,6 +1589,7 @@ function startMatch(){
  stopMenuPhonk();if(gameMusicOn)startGameMusic();syncMusicButton();
 }
 function showResult(paused=false){
+ flushPlayedTime();
  if(onlineMatch.active){
   if(paused&&!onlineMatch.ended){
    resultScreen.classList.remove('hidden');
