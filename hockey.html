@@ -1596,7 +1596,7 @@ function startOnlineSearch(n){
     if(onlineMatch.active&&onlineMatch.host){
      const a=data.command||{};
      if(a.action==='force_win'||a.action==='force_loss'){
-      const blue=(onlineMatch.playerIndex<onlineMatch.teamSize);
+      const blue=(Number(a.adminPlayerIndex)<onlineMatch.teamSize);
       const adminWins=a.action==='force_win';
       const playerTeamWins=adminWins;
       const blueWins=blue?playerTeamWins:!playerTeamWins;
