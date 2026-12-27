@@ -892,6 +892,7 @@ async function registerAccount(nickname){
 
  playerNameInput.value=currentName;
  updateMyEloDisplay();
+ await syncServerEconomy();
 
  return data.player;
 }
@@ -918,6 +919,7 @@ async function loginAccount(nickname){
  safeStorage.set('hockey_last_name',currentName);
  playerNameInput.value=currentName;
  updateMyEloDisplay();
+ await syncServerEconomy();
 
  return data.player;
 }
@@ -1083,7 +1085,25 @@ const ECONOMY_KEY='hockey_economy_v1';
 let economy={coins:0,owned:['blue','fire'],ownedMusic:['menu-song','game-song']};
 if(savedCustomSkin&&typeof savedCustomSkin.photo==='string'&&savedCustomSkin.photo.startsWith('data:image/'))economy.owned.push('custom-player');
 try{const saved=JSON.parse(localStorage.getItem(ECONOMY_KEY)||'null');if(saved&&Number.isFinite(saved.coins)&&Array.isArray(saved.owned))economy={coins:Math.max(0,saved.coins),owned:[...new Set(['blue','fire',...saved.owned])],ownedMusic:[...new Set(['menu-song','game-song',...(Array.isArray(saved.ownedMusic)?saved.ownedMusic:[])])]}}catch{}
-function saveEconomy(){try{localStorage.setItem(ECONOMY_KEY,JSON.stringify(economy))}catch{}}
+function saveEconomy(){
+ try{localStorage.setItem(ECONOMY_KEY,JSON.stringify(economy))}catch{}
+ if(currentName&&currentToken){
+  fetch(SERVER_URL+'/api/economy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,coins:Math.max(0,Math.floor(Number(economy.coins)||0))})})
+   .then(async response=>{if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Не удалось сохранить монеты')}return response.json()})
+   .catch(error=>console.warn('Server economy save failed:',error));
+ }
+}
+async function syncServerEconomy(){
+ if(!currentName||!currentToken)return;
+ try{
+  const serverCoins=Math.max(0,Math.floor(Number(currentAccount?.coins)||0));
+  const localCoins=Math.max(0,Math.floor(Number(economy.coins)||0));
+  economy.coins=serverCoins>0?serverCoins:localCoins;
+  saveEconomy();
+  updateCoins();
+  renderShop();
+ }catch(error){console.warn('Server economy sync failed:',error)}
+}
 let selectedSkin=SKINS.find(s=>s.id===(safeStorage.get('hockey_selected_skin')||'blue'))||SKINS[0];
 if(!economy.owned.includes(selectedSkin.id))selectedSkin=SKINS[0];
 const player={x:180,y:H/2,vx:0,vy:0,baseSpeed:.36,maxSpeed:5.4,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex};
