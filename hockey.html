@@ -417,6 +417,10 @@ body.match-active #mobileControls>*{pointer-events:auto}
 body.match-active #snowfall{z-index:4}
 @media(max-width:700px){body.match-active>h1{font-size:13px}body.match-active .player-hud{top:29px;font-size:10px}body.match-active .info{top:48px;font-size:10px}body.match-active #desktopHint{display:none}}
 
+/* Мобильные игровые кнопки скрыты в главном меню; видны только в матче или редакторе управления. */
+@media (max-width:900px) and (pointer:coarse){
+ body:not(.match-active) #mobileControls:not(.controls-editing){display:none!important}
+}
 /* На телефоне игра доступна только в горизонтальной ориентации. */
 #rotatePrompt{display:none;position:fixed;inset:0;z-index:100000;background:radial-gradient(circle at 50% 35%,#254d70,#101d32 75%);color:#fff;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Arial,sans-serif}
 #rotatePrompt .rotate-card{max-width:360px}
