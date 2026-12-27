@@ -1843,6 +1843,16 @@ let countdownUntil=0;
 function startCountdown(){countdownUntil=performance.now()+3000;}
 function getCountdownValue(){return Math.max(0,Math.ceil((countdownUntil-performance.now())/1000));}
 function resetPuck(dir){puck.x=W/2;puck.y=H/2;if(!dir){puck.vx=puck.vy=0}else{puck.vx=dir*(3.6+Math.random()*1.6);puck.vy=(Math.random()-.5)*4.2}}
+function resetPlayersToSpawn(){
+ if(onlineMatch.active){
+  if(onlineMatch.host){onlineMatch.players.forEach((p,i)=>{p.x=i<onlineMatch.teamSize?180:W-180;p.y=H*((i%onlineMatch.teamSize+1)/(onlineMatch.teamSize+1));p.vx=0;p.vy=0});Object.assign(player,onlineMatch.players[onlineMatch.playerIndex]);onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==onlineMatch.playerIndex)}
+ }else{
+  Object.assign(player,{x:180,y:H/2,vx:0,vy:0});
+  Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0});
+  teammateBots.forEach((b,i)=>{b.x=W*.28;b.y=H*((i+1)/activeBotCount);b.vx=0;b.vy=0});
+  opponentBots.forEach((b,i)=>{b.x=W*.72;b.y=H*((i+1)/activeBotCount);b.vx=0;b.vy=0});
+ }
+}
 function startMatch(){
  // Закрываем все меню перед запуском, чтобы игровое поле не оставалось под оверлеем.
  ['menuScreen','playChoiceScreen','botModeScreen','onlineModeScreen','shopScreen','newsScreen','topScreen'].forEach(id=>{const el=$(id);if(el)el.classList.add('hidden')});
@@ -1991,7 +2001,7 @@ function scoreGoal(forPlayer){
  if(matchEnded)return;
  if(forPlayer){scoreP++;statusEl.textContent=randomPhrase(goalMemesYou)}else{scoreAI++;statusEl.textContent=randomPhrase(goalMemesAI)}
  updateScore();playGoalSound();checkWin();
- if(running&&!matchEnded){statusEl.textContent='До '+WIN_SCORE+' голов!';resetPuck(0);startCountdown()}
+ if(running&&!matchEnded){statusEl.textContent='До '+WIN_SCORE+' голов!';resetPlayersToSpawn();resetPuck(0);startCountdown()}
 }
 function updatePuck(){
  puck.vx*=Math.pow(FRICTION,adminSpeedMultiplier);puck.vy*=Math.pow(FRICTION,adminSpeedMultiplier);const speed=Math.hypot(puck.vx,puck.vy);
