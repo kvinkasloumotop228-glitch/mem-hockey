@@ -674,7 +674,7 @@ body.match-active #snowfall{z-index:4}
   <div class="menu-box"><h2 id="resultTitle">Игра окончена</h2><div class="result-score" id="resultScore">0 — 0</div><div class="result-text" id="resultText">Ничья</div><div class="elo-change zero" id="eloChange"></div>
   <div class="menu-section"><label>Сложность бота</label><div class="diff-btns"><button class="diff-btn" data-diff="easy">Лёгкий</button><button class="diff-btn active" data-diff="normal">Норма</button><button class="diff-btn" data-diff="hard">Сложный</button></div></div>
   
-  <button class="menu-btn" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ</button><button class="menu-btn secondary" id="btnEditControls" style="display:none">🎮 НАСТРОИТЬ УПРАВЛЕНИЕ</button><button class="menu-btn" id="btnAgain">ИГРАТЬ СНОВА</button><button class="menu-btn secondary" id="btnMenu">В меню</button></div>
+  <button class="menu-btn" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ</button><button class="menu-btn secondary" id="btnEditControls" style="display:none">🎮 НАСТРОИТЬ УПРАВЛЕНИЕ</button><button class="menu-btn secondary" id="btnPauseSettings" style="display:none">⚙ НАСТРОЙКИ</button><button class="menu-btn" id="btnAgain">ИГРАТЬ СНОВА</button><button class="menu-btn secondary" id="btnMenu">В меню</button></div>
 </div>
 <h1>🏒 ХОККЕЙ</h1><div class="player-hud" id="playerHud"></div><div class="score" id="score">0 — 0</div><div class="info" id="status"></div>
 <div class="rink-frame"><canvas id="game" width="900" height="500"></canvas></div>
@@ -1479,10 +1479,21 @@ function startMatch(){
 }
 function showResult(paused=false){
  if(onlineMatch.active){
-  if(matchEnded&&!paused)return;
+  if(paused&&!onlineMatch.ended){
+   resultScreen.classList.remove('hidden');
+   $('resultScore').textContent=`${scoreP} — ${scoreAI}`;
+   $('resultTitle').textContent='Пауза';
+   $('resultText').textContent='Матч продолжается для всех игроков';
+   eloChangeEl.textContent='';
+   $('btnContinue').style.display='block';$('btnContinue').textContent='▶ ПРОДОЛЖИТЬ';
+   $('btnEditControls').style.display=isMobile?'block':'none';
+   $('btnPauseSettings').style.display='block';
+   stopGameMusic();if(menuPhonkOn)startMenuPhonk();syncMusicButton();return;
+  }
+  if(onlineMatch.ended)return;
   document.body.classList.remove("match-active");running=false;matchEnded=true;onlineMatch.ended=true;stopGameMusic();resultScreen.classList.remove('hidden');
   const blue=onlineMatch.playerIndex<onlineMatch.teamSize;const a=blue?scoreP:scoreAI,b=blue?scoreAI:scoreP;
-  $('resultScore').textContent=`${a} — ${b}`;$('btnContinue').style.display='none';$('btnEditControls').style.display='none';
+  $('resultScore').textContent=`${a} — ${b}`;$('btnContinue').style.display='none';$('btnEditControls').style.display='none';$('btnPauseSettings').style.display='none';
   $('resultTitle').textContent=a>b?'Победа! 🎉':a<b?'Поражение':'Ничья';$('resultText').textContent='Онлайн-матч завершён';
   const delta=a>b?ELO_WIN:a<b?ELO_LOSS:0;
   eloChangeEl.textContent='Сохраняем результат и Elo…';eloChangeEl.className='elo-change zero';
@@ -1491,7 +1502,7 @@ function showResult(paused=false){
  }
  document.body.classList.remove("match-active");
  if(matchEnded&&!paused)return;running=false;matchEnded=true;stopGameMusic();resultScreen.classList.remove('hidden');$('resultScore').textContent=`${scoreP} — ${scoreAI}`;
- $('btnContinue').style.display=paused?'block':'none';$('btnEditControls').style.display=paused&&isMobile?'block':'none';
+ $('btnContinue').style.display=paused?'block':'none';$('btnContinue').textContent='▶ ПРОДОЛЖИТЬ';$('btnEditControls').style.display=paused&&isMobile?'block':'none';$('btnPauseSettings').style.display=paused?'block':'none';
  if(paused){$('resultTitle').textContent='Пауза';$('resultText').textContent='Игра приостановлена';eloChangeEl.textContent='';eloChangeEl.className='elo-change zero'}
  else if(scoreP>scoreAI){
   $('resultTitle').textContent='Победа! 🎉';$('resultText').textContent='Ты обыграл бота!';const reward=100+Math.floor(Math.random()*201);economy.coins+=reward;saveEconomy();renderShop();
@@ -1503,7 +1514,9 @@ function showResult(paused=false){
  updateMyEloDisplay();renderLeaderboard('leaderboard2');if(menuPhonkOn)startMenuPhonk();syncMusicButton();
 }
 function resumeMatch(){
- setControlEditMode(false);if(!matchEnded)return;
+ setControlEditMode(false);
+ if(onlineMatch.active&&!onlineMatch.ended){resultScreen.classList.add('hidden');$('btnContinue').style.display='none';$('btnPauseSettings').style.display='none';stopMenuPhonk();if(gameMusicOn)startGameMusic();syncMusicButton();return}
+ if(!matchEnded)return;
  resultScreen.classList.add('hidden');
  document.body.classList.add('match-active');
  matchEnded=false;running=true;
@@ -1723,11 +1736,13 @@ function loop(rafTime=performance.now()){
 }
 window.addEventListener('keydown',e=>{
  if(waitingForKey){e.preventDefault();e.stopPropagation();const action=waitingForKey;const duplicate=Object.keys(keyBinds).find(k=>k!==action&&keyBinds[k]===e.code);if(duplicate)keyBinds[duplicate]=DEFAULT_KEYBINDS[duplicate];keyBinds[action]=e.code;waitingForKey=null;saveKeyBinds();return}
- keys[e.code]=true;if(e.code===keyBinds.shoot){e.preventDefault();if(running&&!(onlineMatch.active&&!onlineMatch.host))tryShoot()}if(e.code===keyBinds.pause&&running&&!onlineMatch.active)showResult(true)
+ keys[e.code]=true;if(e.code===keyBinds.shoot){e.preventDefault();if(running&&!(onlineMatch.active&&!onlineMatch.host))tryShoot()}if(e.code===keyBinds.pause&&running&&!onlineMatch.ended)showResult(true)
 });
 window.addEventListener('keyup',e=>{keys[e.code]=false});
-$('btnSettings').onclick=()=>{$('menuScreen').classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
-$('settingsBack').onclick=()=>{$('settingsScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden')};
+let settingsReturnTo='menu';
+$('btnSettings').onclick=()=>{settingsReturnTo='menu';$('menuScreen').classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
+$('btnPauseSettings').onclick=()=>{settingsReturnTo='pause';resultScreen.classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
+$('settingsBack').onclick=()=>{$('settingsScreen').classList.add('hidden');if(settingsReturnTo==='pause')resultScreen.classList.remove('hidden');else $('menuScreen').classList.remove('hidden')};
 document.querySelectorAll('[data-settings-tab]').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('[data-settings-tab]').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('[data-settings-section]').forEach(sec=>sec.classList.toggle('active',sec.dataset.settingsSection===btn.dataset.settingsTab))});
 $('settingsEditControls').onclick=()=>{$('settingsScreen').classList.add('hidden');openControlEditor('settings')};
 $('resetKeybinds').onclick=()=>{keyBinds={...DEFAULT_KEYBINDS};saveKeyBinds()};renderKeybinds();
@@ -1761,9 +1776,9 @@ const btnShoot=$('btnShoot'),btnPause=$('btnPause');
 btnShoot.addEventListener('touchstart',e=>{e.preventDefault();btnShoot.classList.add('active');if(running)tryShoot()},{passive:false});
 btnShoot.addEventListener('touchend',()=>btnShoot.classList.remove('active'));
 btnShoot.addEventListener('mousedown',()=>{if(running)tryShoot()});
-btnPause.addEventListener('touchstart',e=>{e.preventDefault();btnPause.classList.add('active');if(running)showResult(true)},{passive:false});
+btnPause.addEventListener('touchstart',e=>{e.preventDefault();btnPause.classList.add('active');if(running&&!onlineMatch.ended)showResult(true)},{passive:false});
 btnPause.addEventListener('touchend',()=>btnPause.classList.remove('active'));
-btnPause.addEventListener('click',()=>{if(running)showResult(true)});
+btnPause.addEventListener('click',()=>{if(running&&!onlineMatch.ended)showResult(true)});
 
 // Редактор расположения мобильных кнопок: позиции сохраняются на устройстве.
 const controlParts=[$('joystick'),$('btnShoot'),$('btnPause')];
