@@ -1088,10 +1088,11 @@ try{const saved=JSON.parse(localStorage.getItem(ECONOMY_KEY)||'null');if(saved&&
 function saveEconomy(){
  try{localStorage.setItem(ECONOMY_KEY,JSON.stringify(economy))}catch{}
  if(currentName&&currentToken){
-  fetch(SERVER_URL+'/api/economy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,coins:Math.max(0,Math.floor(Number(economy.coins)||0))})})
+  return fetch(SERVER_URL+'/api/economy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,coins:Math.max(0,Math.floor(Number(economy.coins)||0))})})
    .then(async response=>{if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Не удалось сохранить монеты')}return response.json()})
-   .catch(error=>console.warn('Server economy save failed:',error));
+   .catch(error=>{console.warn('Server economy save failed:',error);throw error});
  }
+ return Promise.resolve();
 }
 async function syncServerEconomy(){
  if(!currentName||!currentToken)return;
@@ -1099,7 +1100,7 @@ async function syncServerEconomy(){
   const serverCoins=Math.max(0,Math.floor(Number(currentAccount?.coins)||0));
   const localCoins=Math.max(0,Math.floor(Number(economy.coins)||0));
   economy.coins=serverCoins>0?serverCoins:localCoins;
-  saveEconomy();
+  await saveEconomy();
   updateCoins();
   renderShop();
  }catch(error){console.warn('Server economy sync failed:',error)}
