@@ -1080,6 +1080,7 @@ if(savedCustomSkin&&typeof savedCustomSkin.photo==='string'&&savedCustomSkin.pho
  SKINS.push({id:'custom-player',name:'Мой скин',emoji:'⭐',faceIndex:MEME_FACE_URLS.length-1,color:'#f5c542',accent:'#fff1a8',price:0});
 }
 
+// Custom skins: allow every uploaded face image, not only the first eight.
 function skinFaceHTML(s){const i=Math.max(0,Math.min(MEME_FACE_IMAGES.length-1,Number(s.faceIndex)||0));return `<div class="skin-emoji meme-face" style="background-image:url('${MEME_FACE_URLS[i]}')"></div>`}
 const ECONOMY_KEY='hockey_economy_v1';
 let economy={coins:0,owned:['blue','fire'],ownedMusic:['menu-song','game-song']};
