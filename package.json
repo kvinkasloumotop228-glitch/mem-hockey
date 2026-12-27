@@ -1,4 +1,3 @@
-
 {
   "name": "hockey-new-year",
   "version": "1.0.0",
@@ -30,11 +29,8 @@
     "files": [
       "main.js",
       "hockey.html",
-      "menu-song.m4a",
-      "game-song.m4a",
-      "package.json",
-      "madk1d-8-milya-slowed.m4a",
-      "onda-andar-type-london.m4a"
+      "assets/**/*",
+      "package.json"
     ],
     "win": {
       "target": [
