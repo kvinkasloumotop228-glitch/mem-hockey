@@ -2090,8 +2090,8 @@ function drawPlayer(p,isPlayer){
  if(isRgbAdmin){
   const phase=(performance.now()/22)%(Math.max(1,labelWidth));
   const grad=ctx.createLinearGradient(left+phase,p.y-r-14,left+phase+labelWidth,p.y-r-14);
-  grad.addColorStop(0,'#ff3030');grad.addColorStop(.17,'#ffad28');grad.addColorStop(.34,'#f5ef35');grad.addColorStop(.51,'#36e66b');grad.addColorStop(.68,'#28d9ef');grad.addColorStop(.84,'#477bff');grad.addColorStop(1,'#c04cff');
-  ctx.fillStyle=grad;ctx.shadowColor='#a76cff';ctx.shadowBlur=9;
+  grad.addColorStop(0,'#000000');grad.addColorStop(.5,'#ffffff');grad.addColorStop(1,'#e32636');
+  ctx.fillStyle=grad;ctx.shadowColor='#e32636';ctx.shadowBlur=9;
  }else{ctx.fillStyle='#fff';ctx.shadowBlur=0}
  ctx.textAlign='left';ctx.fillText(label,left,p.y-r-14);
  ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.fillText(' '+countryText,left+labelWidth,p.y-r-14);
