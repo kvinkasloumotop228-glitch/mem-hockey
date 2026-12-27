@@ -1267,7 +1267,7 @@ $('btnStartBotMatch').onclick=()=>{try{currentName=normalizeName(playerNameInput
 $('btnOnline').onclick=()=>{$('btnChooseOnline').click()};
 let onlineSocket=null, onlineSearching=false, onlineMatched=false;
 const ONLINE_SERVER='wss://mem-hockey.onrender.com/ws';
-const onlineMatch={active:false,host:false,playerIndex:-1,teamSize:1,players:[],inputs:{},frame:0,shootWasDown:{},ended:false,lastInputSendAt:0,lastSnapshotAt:0};
+const onlineMatch={active:false,host:false,hostIndex:0,playerIndex:-1,teamSize:1,players:[],inputs:{},disconnected:new Set(),frame:0,shootWasDown:{},ended:false,lastInputSendAt:0,lastSnapshotAt:0};
 let onlineRemoteSkaters=[];
 function onlineSend(payload){if(onlineSocket&&onlineSocket.readyState===WebSocket.OPEN)onlineSocket.send(JSON.stringify({type:'game',payload}))}
 function onlineReadInput(){
@@ -1305,7 +1305,7 @@ function onlineApplySnapshot(s){
 function startOnlineMatch(data){
  startMatch();
  const count=Number(data.playersCount)||Number(data.mode?.[0])*2||2;
- onlineMatch.active=true;onlineMatch.host=data.playerIndex===0;onlineMatch.playerIndex=data.playerIndex;
+ onlineMatch.active=true;onlineMatch.hostIndex=0;onlineMatch.host=data.playerIndex===onlineMatch.hostIndex;onlineMatch.playerIndex=data.playerIndex;onlineMatch.disconnected=new Set();
  onlineMatch.teamSize=count/2;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.resultSent=false;onlineMatch.forfeit=false;onlineMatch.lastInputSendAt=0;onlineMatch.lastSnapshotAt=0;
  onlineMatch.shootWasDown={};onlineMatch.inputs={};
  const colors=['#4da3ff','#ff6b6b','#36b878','#f0a33a','#9b70d6','#e36a9b'];
@@ -1392,10 +1392,19 @@ function startOnlineSearch(n){
     setOnlineStatus('Соперник найден! Запускаем матч…');startOnlineMatch(data);
    }
    else if(data.type==='game'){
-    if(onlineMatch.host&&data.playerIndex>0&&data.payload?.kind==='input'){
+    if(onlineMatch.host&&data.playerIndex!==onlineMatch.playerIndex&&data.payload?.kind==='input'){
       const ax=Number(data.payload.ax),ay=Number(data.payload.ay);
       if(Number.isFinite(ax)&&Number.isFinite(ay))onlineMatch.inputs[data.playerIndex]={ax:Math.max(-1,Math.min(1,ax)),ay:Math.max(-1,Math.min(1,ay)),shoot:!!data.payload.shoot,receivedAt:performance.now()};
-     }else if(data.playerIndex===0&&!onlineMatch.host)onlineApplySnapshot(data.payload);
+     }else if(data.playerIndex===onlineMatch.hostIndex&&!onlineMatch.host)onlineApplySnapshot(data.payload);
+   }
+   else if(data.type==='player_left'){
+    if(onlineMatch.active){onlineMatch.disconnected.add(Number(data.playerIndex));onlineMatch.inputs[data.playerIndex]={ax:0,ay:0,shoot:false,receivedAt:0};setOnlineStatus((data.nickname||'Игрок')+' отключился. Матч продолжается.');}
+   }
+   else if(data.type==='host_changed'){
+    onlineMatch.hostIndex=Number(data.hostIndex);
+    onlineMatch.host=onlineMatch.playerIndex===onlineMatch.hostIndex;
+    onlineMatch.lastSnapshotAt=0;
+    setOnlineStatus(onlineMatch.host?'Ты стал ведущим матча. Игра продолжается.':'Ведущий матча сменился. Игра продолжается.');
    }
    else if(data.type==='forfeit'){
     onlineMatched=false;
@@ -1721,11 +1730,14 @@ function loop(rafTime=performance.now()){
     onlineMatch.frame++;const inputNow=performance.now();if(inputNow-onlineMatch.lastInputSendAt>=33){onlineMatch.lastInputSendAt=inputNow;onlineSend({kind:'input',...onlineReadInput()})}
    }else if(onlineMatch.active&&onlineMatch.host){
     onlineMatch.frame++;
-    onlineMoveSkater(onlineMatch.players[0],onlineReadInput(),0);
-    for(let i=1;i<onlineMatch.players.length;i++){const received=onlineMatch.inputs[i];const input=received&&performance.now()-received.receivedAt<300?received:{ax:0,ay:0,shoot:false};onlineMoveSkater(onlineMatch.players[i],input,i)}
+    for(let i=0;i<onlineMatch.players.length;i++){
+     if(onlineMatch.disconnected.has(i)){onlineMatch.players[i].vx=0;onlineMatch.players[i].vy=0;continue}
+     if(i===onlineMatch.playerIndex)onlineMoveSkater(onlineMatch.players[i],onlineReadInput(),i);
+     else{const received=onlineMatch.inputs[i];const input=received&&performance.now()-received.receivedAt<300?received:{ax:0,ay:0,shoot:false};onlineMoveSkater(onlineMatch.players[i],input,i)}
+    }
     for(let i=0;i<onlineMatch.players.length;i++)for(let j=i+1;j<onlineMatch.players.length;j++)collidePlayers(onlineMatch.players[i],onlineMatch.players[j]);
-    for(const b of onlineMatch.players){collidePlayerPuck(b);constrainSkaterToRink(b)}
-    Object.assign(player,onlineMatch.players[0]);
+    for(let i=0;i<onlineMatch.players.length;i++){if(!onlineMatch.disconnected.has(i)){collidePlayerPuck(onlineMatch.players[i]);constrainSkaterToRink(onlineMatch.players[i])}}
+    Object.assign(player,onlineMatch.players[onlineMatch.playerIndex]);
     updatePuck();const snapshotNow=performance.now();if(snapshotNow-onlineMatch.lastSnapshotAt>=33){onlineMatch.lastSnapshotAt=snapshotNow;onlineSnapshot(false)}
   }else{
    movePlayer(player,false);
