@@ -572,6 +572,7 @@ function leaveRoom(ws) {
 function removePlayer(ws) {
   removeFromQueues(ws);
   leaveRoom(ws);
+  refreshAdminLists();
 }
 
 async function joinQueue(ws, mode) {
@@ -618,6 +619,7 @@ async function joinQueue(ws, mode) {
     type: "searching",
     mode
   });
+  refreshAdminLists();
 
   const needed = MODES[mode];
 
@@ -661,6 +663,7 @@ async function joinQueue(ws, mode) {
       team: index < needed / 2 ? "blue" : "red"
     });
   });
+  refreshAdminLists();
 }
 
 wss.on("connection", ws => {
