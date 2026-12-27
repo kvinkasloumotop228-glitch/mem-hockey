@@ -707,7 +707,7 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
    <button class="showcase-card" data-online-mode="2"><span class="showcase-icon">👥</span><strong>2 НА 2</strong><small>Четыре игрока</small></button>
    <button class="showcase-card" data-online-mode="3" style="grid-column:1/-1"><span class="showcase-icon">🏆</span><strong>3 НА 3</strong><small>Шесть игроков</small></button>
   </div>
-  <div id="onlineStatus" class="note">Выбери формат и найди соперников онлайн.</div>
+  <div id="onlineStatus" class="note">Выбери формат и найди соперников онлайн.</div><button class="menu-btn secondary" id="adminOpen" style="display:none" type="button">🛡️ ОТКРЫТЬ АДМИН-ПАНЕЛЬ</button>
   <button class="menu-btn" id="btnCancelOnline" style="display:none">ОТМЕНИТЬ ПОИСК</button>
   <button class="menu-btn secondary" id="btnOnlineBack">← НАЗАД</button>
  </div>
@@ -1555,6 +1555,7 @@ function startOnlineSearch(n){
    if(data.type==='authenticated'){
     if(data.isAdmin){
      isAdminAccount=true;
+     $('adminOpen').style.display='block';
      $('adminPanel').classList.remove('hidden');
      ws.send(JSON.stringify({type:'admin_action',action:{action:'list'}}));
      setOnlineStatus('Вход администратора подтверждён.');
@@ -1613,6 +1614,9 @@ function startOnlineSearch(n){
      }
      onlineSnapshot(false);
     }
+   }
+   else if(data.type==='admin_kicked'){
+    onlineMatch.active=false;running=false;setOnlineStatus(data.message||'Администратор исключил тебя из матча.');
    }
    else if(data.type==='admin_banned'){
     $('adminStatus').textContent=data.message||'Тебе выдан бан.';
@@ -1696,6 +1700,7 @@ $('adminLoss').onclick=()=>adminSend({action:'force_loss'});
 $('adminApplyTime').onclick=()=>adminSend({action:'time',seconds:Number($('adminTime').value)});
 $('adminApplySpeed').onclick=()=>adminSend({action:'speed',multiplier:Number($('adminSpeed').value)});
 $('adminClose').onclick=()=>$('adminPanel').classList.add('hidden');
+$('adminOpen').onclick=()=>$('adminPanel').classList.remove('hidden');
 
 // Кнопка назад из онлайн-режимов
 $('btnOnlineBack').onclick=()=>{
