@@ -738,7 +738,7 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 <div class="overlay hidden festive-bg" id="topScreen">
   <div class="menu-box festive-box shop-screen-box top-screen-box">
     <div class="garland">🏆 ⭐ 🏒 ⭐ 🏆</div><h2>🏆 ТОП ИГРОКОВ</h2><div class="subtitle">Лучшие игроки МЕМ-ХОККЕЯ</div>
-    <div class="top-controls"><div class="top-kind"><button class="top-tab active" id="topEloTab">ТОП ELO</button><button class="top-tab" id="topTimeTab">ТОП ВРЕМЯ</button></div><div class="top-period"><button class="top-period-btn active" data-period="day">ДЕНЬ</button><button class="top-period-btn" data-period="month">МЕСЯЦ</button><button class="top-period-btn" data-period="all">ЗА ВСЁ ВРЕМЯ</button></div></div>
+    <div class="top-controls"><div class="top-kind"><button class="top-tab active" id="topEloTab">ТОП ELO</button><button class="top-tab" id="topTimeTab">ТОП ВРЕМЯ</button></div><div class="top-period"><button class="top-period-btn active" data-period="day">ДЕНЬ</button><button class="top-period-btn" data-period="week">НЕДЕЛЯ</button><button class="top-period-btn" data-period="all">ЗА ВСЁ ВРЕМЯ</button></div></div>
     <div class="leaderboard top-leaderboard" id="topLeaderboard"></div>
     <button class="menu-btn secondary" id="btnTopBack">← НАЗАД В МЕНЮ</button>
   </div>
@@ -1032,22 +1032,23 @@ function renderLeaderboard(id){
 let topKind='elo',topPeriod='day';
 const MATCH_HISTORY_KEY='hockey_match_history_v1';
 function loadMatchHistory(){try{const v=JSON.parse(localStorage.getItem(MATCH_HISTORY_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return[]}}
-let matchHistory=loadMatchHistory(),matchStartedAt=0;
+let matchHistory=loadMatchHistory(),matchStartedAt=0,playedTimeLastAt=0;
 function saveMatchHistory(){try{localStorage.setItem(MATCH_HISTORY_KEY,JSON.stringify(matchHistory))}catch{}}
-function recordMatch(delta){const now=Date.now();matchHistory.push({name:normalizeName(currentName),at:now,eloDelta:delta,seconds:Math.max(0,Math.round((now-matchStartedAt)/1000))});if(matchHistory.length>10000)matchHistory=matchHistory.slice(-10000);saveMatchHistory()}
-function renderTop(){
+function sendPlayedTime(seconds){if(!currentName||!currentToken||seconds<1)return;fetch(SERVER_URL+'/api/played-time',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,seconds})}).catch(error=>console.warn('Played time save failed:',error));}
+function flushPlayedTime(){const now=Date.now();if(playedTimeLastAt&&running&&!matchEnded&&document.body.classList.contains('match-active'))sendPlayedTime(Math.min(20,Math.floor((now-playedTimeLastAt)/1000)));playedTimeLastAt=now;}
+setInterval(()=>{const now=Date.now();if(running&&!matchEnded&&document.body.classList.contains('match-active')){if(!playedTimeLastAt)playedTimeLastAt=now;const seconds=Math.min(20,Math.floor((now-playedTimeLastAt)/1000));if(seconds>0){sendPlayedTime(seconds);playedTimeLastAt=now}}else playedTimeLastAt=now},10000);
+function recordMatch(delta){const now=Date.now();matchHistory.push({name:normalizeName(currentName),at:now,eloDelta:delta,seconds:Math.max(0,Math.round((now-matchStartedAt)/1000))});if(matchHistory.length>10000)matchHistory=matchHistory.slice(-10000);saveMatchHistory();flushPlayedTime()}
+async function renderTop(){
  const el=$('topLeaderboard');if(!el)return;
- const now=new Date(),today=now.toDateString(),month=now.getFullYear()+'-'+now.getMonth();
- const periodMatches=matchHistory.filter(m=>{const d=new Date(m.at);return topPeriod==='all'||(topPeriod==='day'?d.toDateString()===today:(d.getFullYear()+'-'+d.getMonth())===month)});
- const scores={};
- if(topKind==='elo'){
-  if(topPeriod==='all'){Object.values(players).forEach(p=>{scores[p.name.toLowerCase()]={name:p.name,value:p.elo||DEFAULT_ELO}})}
-  else periodMatches.forEach(m=>{const k=m.name.toLowerCase();if(!scores[k])scores[k]={name:m.name,value:0};scores[k].value+=m.eloDelta||0});
- }else periodMatches.forEach(m=>{const k=m.name.toLowerCase();if(!scores[k])scores[k]={name:m.name,value:0};scores[k].value+=m.seconds||0});
- const list=Object.values(scores).filter(x=>topKind!=='elo'||topPeriod==='all'||x.value!==0).sort((a,b)=>b.value-a.value).slice(0,50);
- if(!list.length){el.innerHTML='<div class="lb-empty">За этот период пока нет результатов. Сыграй матч!</div>';return}
- const you=normalizeName(playerNameInput.value||currentName).toLowerCase();
- el.innerHTML=list.map((p,i)=>{const rank=i+1,cl=rank===1?'gold':rank===2?'silver':rank===3?'bronze':'',isYou=p.name.toLowerCase()===you;const value=topKind==='elo'?`${p.value>0?'+':''}${p.value} Elo`:`${Math.floor(p.value/3600)}ч ${Math.floor((p.value%3600)/60)}м`;return `<div class="lb-row"><span class="lb-rank ${cl}">${rank}</span><span class="lb-name ${isYou?'you':''}">${escapeHtml(p.name)}${isYou?' (ты)':''}</span><span class="lb-elo">${value}</span></div>`}).join('');
+ el.innerHTML='<div class="lb-empty">Загружаем общий рейтинг…</div>';
+ try{
+  const response=await fetch(SERVER_URL+'/api/top?kind='+encodeURIComponent(topKind)+'&period='+encodeURIComponent(topPeriod));
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка загрузки топа');
+  const list=data.players||[];
+  if(!list.length){el.innerHTML='<div class="lb-empty">За этот период пока нет статистики. Сыграй матч!</div>';return}
+  const you=normalizeName(playerNameInput.value||currentName).toLowerCase();
+  el.innerHTML=list.map((p,i)=>{const rank=i+1,cl=rank===1?'gold':rank===2?'silver':rank===3?'bronze':'',isYou=String(p.nickname||'').toLowerCase()===you;const value=topKind==='elo'?((p.value>0?'+':'')+p.value+' Elo'):(Math.floor(p.value/3600)+'ч '+Math.floor((p.value%3600)/60)+'м');return '<div class="lb-row"><span class="lb-rank '+cl+'">'+rank+'</span><span class="lb-name '+(isYou?'you':'')+'">'+escapeHtml(p.nickname)+(isYou?' (ты)':'')+'</span><span class="lb-elo">'+value+'</span></div>'}).join('');
+ }catch(error){console.error('Top loading error:',error);el.innerHTML='<div class="lb-empty">Не удалось загрузить общий рейтинг. Попробуй ещё раз.</div>'}
 }
 function setTopKind(kind){topKind=kind;$('topEloTab').classList.toggle('active',kind==='elo');$('topTimeTab').classList.toggle('active',kind==='time');renderTop()}
 $('topEloTab').onclick=()=>setTopKind('elo');$('topTimeTab').onclick=()=>setTopKind('time');
@@ -1579,7 +1580,7 @@ function startMatch(){
  ['menuScreen','playChoiceScreen','botModeScreen','onlineModeScreen','shopScreen','newsScreen','topScreen'].forEach(id=>{const el=$(id);if(el)el.classList.add('hidden')});
  setControlEditMode(false);
  if(!Number.isFinite(selectedBotMode)||selectedBotMode<1||selectedBotMode>3)selectedBotMode=1;
- matchStartedAt=Date.now();document.body.classList.add("match-active");
+ matchStartedAt=Date.now();playedTimeLastAt=matchStartedAt;document.body.classList.add("match-active");
  scoreP=scoreAI=0;matchEnded=false;updateScore();Object.assign(player,{x:180,y:H/2,vx:0,vy:0,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex});
  activeBotCount=selectedBotMode||1;botShootCooldown=0;teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b'});
  const botColors=['#27ae60','#f39c12','#9b59b6','#e67e22'];
@@ -1626,8 +1627,9 @@ function showResult(paused=false){
 }
 function resumeMatch(){
  setControlEditMode(false);
- if(onlineMatch.active&&!onlineMatch.ended){resultScreen.classList.add('hidden');$('btnContinue').style.display='none';$('btnPauseSettings').style.display='none';stopMenuPhonk();if(gameMusicOn)startGameMusic();syncMusicButton();return}
+ if(onlineMatch.active&&!onlineMatch.ended){resultScreen.classList.add('hidden');playedTimeLastAt=Date.now();$('btnContinue').style.display='none';$('btnPauseSettings').style.display='none';stopMenuPhonk();if(gameMusicOn)startGameMusic();syncMusicButton();return}
  if(!matchEnded)return;
+ playedTimeLastAt=Date.now();
  resultScreen.classList.add('hidden');
  document.body.classList.add('match-active');
  matchEnded=false;running=true;
