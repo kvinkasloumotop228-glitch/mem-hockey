@@ -1556,11 +1556,14 @@ function startOnlineSearch(n){
    if(data.type==='authenticated'){
     if(data.isAdmin){
      isAdminAccount=true;
+     onlineSearching=false;
+     $('btnCancelOnline').style.display='none';
+     document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
      $('adminOpen').style.display='block';
      if($('adminOpen').parentElement!==document.body)document.body.appendChild($('adminOpen'));
      $('adminPanel').classList.remove('hidden');
      ws.send(JSON.stringify({type:'admin_action',action:{action:'list'}}));
-     setOnlineStatus('Вход администратора подтверждён.');
+     setOnlineStatus('Администратор подключён. Ты не занимаешь место в поиске матчей.');
     }else{
      ws.send(JSON.stringify({type:'join',mode:`${n}v${n}`}));
      setOnlineStatus('Аккаунт подтверждён. Ищем соперников…');
@@ -1588,7 +1591,7 @@ function startOnlineSearch(n){
    }
    else if(data.type==='admin_players'){
     const list=Array.isArray(data.players)?data.players:[];
-    $('adminPlayers').innerHTML=list.length?list.map(p=>'<div>• '+escapeHtml(p.nickname)+(p.inMatch?' · матч':p.queued?' · поиск':' · в меню')+'</div>').join(''):'Нет игроков в сети.';
+    $('adminPlayers').innerHTML=list.length?list.map(p=>'<div><button type="button" class="secondary" data-admin-player="'+escapeHtml(p.nickname)+'">• '+escapeHtml(p.nickname)+(p.inMatch?' · матч':p.queued?' · поиск':' · в меню')+'</button></div>').join(''):'Нет игроков в сети.';
    }
    else if(data.type==='admin_action_result'){
     $('adminStatus').textContent=data.message||'Готово.';
@@ -1712,6 +1715,7 @@ function adminSend(action){
   puck.x=Math.max(PUCK_R+8,Math.min(W-PUCK_R-8,action.x));puck.y=Math.max(PUCK_R+8,Math.min(H-PUCK_R-8,action.y));puck.vx=Math.max(-MAX_SPEED,Math.min(MAX_SPEED,action.vx));puck.vy=Math.max(-MAX_SPEED,Math.min(MAX_SPEED,action.vy));$('adminStatus').textContent='Шайба перемещена.';
  }
 }
+$('adminPlayers').addEventListener('click',e=>{const b=e.target.closest('[data-admin-player]');if(b)$('adminTarget').value=b.dataset.adminPlayer;});
 $('adminBan').onclick=()=>adminSend({action:'ban',nickname:$('adminTarget').value,reason:$('adminReason').value,duration:$('adminDuration').value,comment:$('adminComment').value});
 $('adminKick').onclick=()=>adminSend({action:'kick',nickname:$('adminTarget').value});
 $('adminRefresh').onclick=()=>adminSend({action:'list'});
