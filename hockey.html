@@ -1300,7 +1300,8 @@ $('btnShopBack').onclick=()=>{
  shopScreen.classList.add('hidden');
  menuScreen.classList.remove('hidden');
 };
-$('btnOpenNews').onclick=()=>{menuScreen.classList.add('hidden');newsScreen.classList.remove('hidden')};
+const btnOpenNews=$('btnOpenNews');
+if(btnOpenNews) btnOpenNews.onclick=()=>{menuScreen.classList.add('hidden');newsScreen.classList.remove('hidden')};
 // Назад из мемов и новостей в витрину
 $('btnNewsBack').onclick=()=>{
  newsScreen.classList.add('hidden');
