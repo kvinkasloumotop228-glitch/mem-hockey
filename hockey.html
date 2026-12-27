@@ -589,6 +589,14 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 #adminPlayers{margin-top:10px;max-height:150px;overflow:auto;background:#06121c88;padding:8px;border-radius:8px;font-size:.9rem}
 #adminStatus{margin-top:9px;color:#ffe39a;min-height:22px}
 @media(max-width:520px){.admin-grid{grid-template-columns:1fr}.admin-box{padding:12px}}
+
+/* Акции и переливающийся RGB-ник */
+.rgb-nick{display:inline-block;font-weight:1000;letter-spacing:2px;background:linear-gradient(90deg,#ff3030,#ffad28,#f5ef35,#36e66b,#28d9ef,#477bff,#c04cff,#ff3030);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:rgbNickFlow 3s linear infinite;filter:drop-shadow(0 0 9px #7c65ff88)}
+@keyframes rgbNickFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.promo-card{width:100%;max-width:380px;margin:10px auto 0;padding:12px;border:1px solid #a86cff99;border-radius:12px;background:linear-gradient(120deg,#21133e,#102b42);color:#fff;cursor:pointer;font-weight:900;box-shadow:0 0 18px #8c45ff33}
+.promo-card small{display:block;margin-top:4px;color:#e6d8ff;font-weight:600}
+.promo-panel{width:min(440px,100%);padding:24px 20px;border:2px solid #a86cff;border-radius:20px;background:linear-gradient(145deg,#172044,#102f3d);text-align:center;box-shadow:0 0 35px #8c45ff55}
+.promo-panel h2{margin-bottom:12px;color:#fff}.promo-price{font-size:1.45rem;font-weight:1000;color:#ffe28a;margin:12px 0}.promo-preview{font-size:clamp(2.2rem,9vw,3.4rem);margin:14px 0}.promo-note{color:#d5e6f4;font-size:.88rem;line-height:1.45;margin:12px 0 18px}
 </style>
 </head>
 <body>
@@ -663,11 +671,23 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
     </div>
     </div>
     <button class="menu-btn secondary showcase-music-toggle" id="btnMenuMusic">🔊 Музыка: ВКЛ</button>
+    <button class="promo-card" id="btnOpenPromos" type="button">🎁 АКЦИИ · 🌈 RGB-НИК — 45 ₽<small>Нажми, чтобы посмотреть предложение</small></button>
     <div class="note">Побеждай, зарабатывай монеты и собирай мем-коллекцию!</div>
   </div>
 </div>
 
 
+<div class="overlay hidden" id="promoScreen">
+  <div class="promo-panel">
+    <div style="font-size:2rem">🎁 🌈</div>
+    <h2>АКЦИЯ</h2>
+    <div style="color:#e7d7ff;font-weight:800">ПЕРЕЛИВАЮЩИЙСЯ RGB-НИК</div>
+    <div class="promo-preview"><span class="rgb-nick">Admin</span></div>
+    <div class="promo-price">45 ₽</div>
+    <p class="promo-note">Твой ник будет переливаться всеми цветами радуги прямо в игре. Для оформления заказа свяжись с администрацией игры.</p>
+    <button class="menu-btn" id="btnPromoBack" type="button">← НАЗАД В МЕНЮ</button>
+  </div>
+</div>
 <div class="overlay hidden" id="settingsScreen"><div class="settings-panel"><h2>⚙️ НАСТРОЙКИ</h2><div class="settings-tabs"><button class="active" data-settings-tab="controls">🎮 Управление</button><button data-settings-tab="keyboard">⌨️ Клавиатура</button><button data-settings-tab="graphics">🖥️ Графика</button><button data-settings-tab="network">🌐 Сеть</button></div><section class="settings-section active" data-settings-section="controls"><h3>Экранное управление</h3><p>Передвинь джойстик и кнопки туда, где удобно.</p><button class="settings-action" id="settingsEditControls">Настроить кнопки</button></section><section class="settings-section" data-settings-section="keyboard"><h3>Назначение клавиш</h3><p>Нажми действие, затем нужную клавишу.</p><div id="keybindList"></div><button class="settings-action" id="resetKeybinds">Сбросить клавиши</button></section><section class="settings-section" data-settings-section="graphics"><h3>Производительность</h3><label><input type="checkbox" id="showFpsToggle"> Показывать FPS</label><p>Ограничение FPS (зависит от экрана устройства):</p><select id="fpsLimitSelect" class="settings-select"></select><div class="settings-footer"><button class="settings-action" id="fpsLimitDone" type="button">Готово</button><button class="settings-action" id="fpsLimitReset" type="button">Сброс</button></div></section><section class="settings-section" data-settings-section="network"><h3>Состояние сети</h3><label><input type="checkbox" id="showPingToggle"> Показывать пинг</label><p>Задержка ответа сервера игры.</p><button class="settings-action" id="editHudPosition">Переместить показатели</button></section><div class="settings-footer"><button class="settings-action" id="settingsBack">Назад в меню</button></div></div></div><div id="performanceHud">FPS: -- | Пинг: -- ms <button id="hudPositionDone" type="button">Готово</button></div>
 <div class="overlay hidden festive-bg" id="playChoiceScreen">
  <div class="menu-box festive-box" style="max-width:560px">
@@ -1365,6 +1385,8 @@ function playGoalSound(){resumeAudio();[330,440,554,659,880].forEach((f,i)=>play
 function syncMusicButton(){ $('musicBtn').textContent=(menuScreen.classList.contains('hidden')&&!resultScreen.classList.contains('hidden')?menuPhonkOn:(!running?menuPhonkOn:gameMusicOn))?'🔊':'🔇';$('btnMenuMusic').textContent='🔊 Музыка: '+(menuPhonkOn?'ВКЛ':'ВЫКЛ')}
 $('menuTrackSelect').addEventListener('change',e=>changeMusicSelection('menu',e.target.value));
 $('gameTrackSelect').addEventListener('change',e=>changeMusicSelection('game',e.target.value));
+$('btnOpenPromos').addEventListener('click',()=>{menuScreen.classList.add('hidden');$('promoScreen').classList.remove('hidden')});
+$('btnPromoBack').addEventListener('click',()=>{$('promoScreen').classList.add('hidden');menuScreen.classList.remove('hidden')});
 $('btnMenuMusic').addEventListener('click',()=>{
  menuPhonkOn=!menuPhonkOn;
  if(menuPhonkOn){if(!running)startMenuPhonk()}else stopMenuPhonk();
