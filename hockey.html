@@ -1991,7 +1991,7 @@ function scoreGoal(forPlayer){
  if(matchEnded)return;
  if(forPlayer){scoreP++;statusEl.textContent=randomPhrase(goalMemesYou)}else{scoreAI++;statusEl.textContent=randomPhrase(goalMemesAI)}
  updateScore();playGoalSound();checkWin();
- if(running)setTimeout(()=>{if(running&&!matchEnded){statusEl.textContent='До '+WIN_SCORE+' голов!';resetPuck(0);startCountdown()}},1100);
+ if(running&&!matchEnded){statusEl.textContent='До '+WIN_SCORE+' голов!';resetPuck(0);startCountdown()}
 }
 function updatePuck(){
  puck.vx*=Math.pow(FRICTION,adminSpeedMultiplier);puck.vy*=Math.pow(FRICTION,adminSpeedMultiplier);const speed=Math.hypot(puck.vx,puck.vy);
