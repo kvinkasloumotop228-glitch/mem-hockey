@@ -72,6 +72,91 @@ const playerRooms = new Map();
 const onlineBans = new Map();
 const ONLINE_BAN_MS = 20 * 60 * 1000;
 
+const ADMIN_NICKNAME = String(process.env.ADMIN_NICKNAME || "Admin").trim().toLowerCase();
+const BAN_DURATIONS = { "10m": 10*60*1000, "1h": 60*60*1000, "1d": 24*60*60*1000, "7d": 7*24*60*60*1000 };
+const BAN_REASONS = ["Оскорбления","Спам","Читерство","Помехи игре","Обход правил","Другое"];
+async function getActiveBan(name) {
+  const key = nicknameKey(name);
+  const { data, error } = await supabase.from("hockey_bans").select("*").eq("nickname_key", key).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  if (new Date(data.banned_until).getTime() <= Date.now()) {
+    await supabase.from("hockey_bans").delete().eq("nickname_key", key);
+    return null;
+  }
+  return data;
+}
+function adminPlayers() {
+  return [...wss.clients].filter(p => p.player && p.readyState === WebSocket.OPEN).map(p => ({
+    nickname:p.player.nickname, inMatch:playerRooms.has(p), queued:Object.values(queues).some(q=>q.includes(p))
+  }));
+}
+function refreshAdminLists() {
+  const payload={type:"admin_players",players:adminPlayers()};
+  for(const p of wss.clients) if(p.isAdmin) send(p,payload);
+}
+function adminDetach(target, reasonType="admin_kicked") {
+  removeFromQueues(target);
+  const roomId=playerRooms.get(target);
+  if(roomId) {
+    playerRooms.delete(target);
+    const room=rooms.get(roomId);
+    if(room&&!room.finished) {
+      const idx=room.players.indexOf(target);
+      if(idx>=0&&!room.disconnected.has(idx)) {
+        room.disconnected.add(idx);
+        const connected=room.players.map((player,index)=>({player,index})).filter(({player,index})=>!room.disconnected.has(index)&&player.readyState===WebSocket.OPEN);
+        for(const {player} of connected) send(player,{type:"player_left",playerIndex:idx,nickname:target.player?.nickname||"Игрок",adminAction:true});
+        if(room.hostIndex===idx&&connected.length) {
+          room.hostIndex=connected[0].index;
+          for(const {player} of connected) send(player,{type:"host_changed",hostIndex:room.hostIndex});
+        }
+        if(!connected.length){room.finished=true;rooms.delete(roomId)}
+      }
+    }
+  }
+  send(target,{type:reasonType,message:reasonType==="admin_banned"?"Администратор выдал бан.":"Администратор исключил тебя из матча."});
+  refreshAdminLists();
+}
+async function handleAdminAction(ws, action) {
+  if(!ws.isAdmin) return send(ws,{type:"admin_action_result",ok:false,message:"Нет прав администратора"});
+  if(!action||typeof action!=="object") return;
+  if(action.action==="list") { refreshAdminLists(); return; }
+  if(action.action==="ban") {
+    const nickname=normalizeName(action.nickname), key=nicknameKey(nickname), duration=BAN_DURATIONS[action.duration], reason=String(action.reason||"");
+    const comment=String(action.comment||"").slice(0,300);
+    if(nickname.length<2||!duration||!BAN_REASONS.includes(reason)) return send(ws,{type:"admin_action_result",ok:false,message:"Проверь ник, срок и причину бана."});
+    const until=new Date(Date.now()+duration).toISOString();
+    const {error}=await supabase.from("hockey_bans").upsert({nickname_key:key,nickname,reason,comment,banned_until:until,banned_by:ws.player.nickname},{onConflict:"nickname_key"});
+    if(error) throw error;
+    for(const target of wss.clients) if(target.player&&nicknameKey(target.player.nickname)===key) adminDetach(target,"admin_banned");
+    send(ws,{type:"admin_action_result",ok:true,message:"Бан выдан до "+new Date(until).toLocaleString("ru-RU")});
+    return;
+  }
+  if(action.action==="kick") {
+    const key=nicknameKey(action.nickname);
+    const target=[...wss.clients].find(p=>p.player&&nicknameKey(p.player.nickname)===key);
+    if(!target) return send(ws,{type:"admin_action_result",ok:false,message:"Игрок не в сети."});
+    if(target===ws) return send(ws,{type:"admin_action_result",ok:false,message:"Нельзя исключить самого себя."});
+    adminDetach(target);
+    send(ws,{type:"admin_action_result",ok:true,message:"Игрок исключён."});
+    return;
+  }
+  if(["force_win","force_loss","time","speed","puck"].includes(action.action)) {
+    const roomId=playerRooms.get(ws), room=roomId&&rooms.get(roomId);
+    if(!room) return send(ws,{type:"admin_action_result",ok:false,message:"Для этой команды администратор должен находиться в онлайн-матче."});
+    if(action.action==="time" && (!Number.isFinite(action.seconds)||action.seconds < -600||action.seconds>600)) return;
+    if(action.action==="speed" && (!Number.isFinite(action.multiplier)||action.multiplier<0.25||action.multiplier>3)) return;
+    if(action.action==="puck" && !["x","y","vx","vy"].every(k=>Number.isFinite(action[k]))) return;
+    const command={...action,by:ws.player.nickname};
+    for(let i=0;i<room.players.length;i++) if(!room.disconnected.has(i)) send(room.players[i],{type:"admin_command",command});
+    send(ws,{type:"admin_action_result",ok:true,message:"Команда отправлена в матч."});
+    return;
+  }
+  send(ws,{type:"admin_action_result",ok:false,message:"Неизвестная команда."});
+}
+
+
 async function penalizeLeaver(player) {
   if (!player?.nickname) return;
   const key = nicknameKey(player.nickname);
@@ -429,11 +514,10 @@ async function authenticateSocket(ws, nickname, token) {
   }
 
   ws.player = publicPlayer(data);
+  ws.isAdmin = nicknameKey(data.nickname) === ADMIN_NICKNAME;
 
-  send(ws, {
-    type: "authenticated",
-    player: ws.player
-  });
+  send(ws, { type: "authenticated", player: ws.player, isAdmin: ws.isAdmin });
+  if (ws.isAdmin) refreshAdminLists();
 }
 
 function removeFromQueues(ws) {
@@ -511,6 +595,7 @@ function joinQueue(ws, mode) {
     return;
   }
 
+  getActiveBan(ws.player.nickname).then(activeBan => { if(activeBan) send(ws,{type:"error",message:`Бан до ${new Date(activeBan.banned_until).toLocaleString("ru-RU")}. Причина: ${activeBan.reason}${activeBan.comment ? ". "+activeBan.comment : ""}`}); }).catch(error=>console.error("Ban lookup error:",error));
   const banUntil = onlineBans.get(nicknameKey(ws.player.nickname)) || 0;
   if (banUntil > Date.now()) {
     const minutes = Math.ceil((banUntil - Date.now()) / 60000);
@@ -580,6 +665,7 @@ wss.on("connection", ws => {
   ws.isAlive = true;
   ws.lastMessage = 0;
   ws.player = null;
+  ws.isAdmin = false;
 
   send(ws, {
     type: "connected"
@@ -623,6 +709,8 @@ wss.on("connection", ws => {
         });
         return;
       }
+
+      if (data.type === "admin_action") { await handleAdminAction(ws, data.action); return; }
 
       // Поиск соперника
       if (data.type === "join") {
