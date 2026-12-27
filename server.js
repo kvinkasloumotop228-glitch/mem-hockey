@@ -287,31 +287,36 @@ app.post("/api/played-time", async (req, res) => {
   } catch (error) { console.error("Played time error:", error); return res.status(500).json({ error: "Не удалось сохранить игровое время" }); }
 });
 
-// Общий топ игрового времени и изменения Elo за день, неделю и всё время.
+// Короткий кэш не даёт повторным переключениям периода нагружать базу.
+const topCache = new Map();
 app.get("/api/top", async (req, res) => {
   try {
     const kind = req.query.kind === "time" ? "time" : "elo";
     const period = ["day", "week", "all"].includes(req.query.period) ? req.query.period : "day";
-    let query = supabase.from("hockey_player_activity").select("nickname_key,nickname,seconds,elo_delta,occurred_at");
-    if (period === "day") query = query.gte("occurred_at", new Date(Date.now() - 86400000).toISOString());
-    if (period === "week") query = query.gte("occurred_at", new Date(Date.now() - 7 * 86400000).toISOString());
-    let activity = [];
-    for (let offset = 0; offset < 100000; offset += 1000) {
-      const { data: page, error } = await query.range(offset, offset + 999);
-      if (error) throw error;
-      activity.push(...(page || []));
-      if (!page || page.length < 1000) break;
-    }
-    const totals = new Map();
-    for (const row of activity || []) { const key = row.nickname_key; if (!totals.has(key)) totals.set(key, { nickname: row.nickname, value: 0 }); totals.get(key).value += kind === "time" ? Number(row.seconds || 0) : Number(row.elo_delta || 0); }
+    const cacheKey = kind + ":" + period;
+    const cached = topCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < 10000) return res.json(cached.data);
+
     let players;
     if (kind === "elo" && period === "all") {
-      const { data, error: playersError } = await supabase.from("hockey_players").select("nickname,elo").order("elo", { ascending: false }).limit(100);
-      if (playersError) throw playersError;
+      const { data, error } = await supabase.from("hockey_players")
+        .select("nickname,elo").order("elo", { ascending: false }).limit(100);
+      if (error) throw error;
       players = (data || []).map(player => ({ nickname: player.nickname, value: Number(player.elo || 1000) }));
-    } else { players = Array.from(totals.values()).filter(player => player.value > 0 || (kind === "elo" && player.value < 0)).sort((a,b) => b.value - a.value).slice(0,100); }
-    return res.json({ players });
-  } catch (error) { console.error("Top leaderboard error:", error); return res.status(500).json({ error: "Не удалось загрузить общий топ" }); }
+    } else {
+      const { data, error } = await supabase.rpc("hockey_top_activity", {
+        p_kind: kind, p_period: period, p_limit: 100
+      });
+      if (error) throw error;
+      players = (data || []).map(player => ({ nickname: player.nickname, value: Number(player.value || 0) }));
+    }
+    const result = { players };
+    topCache.set(cacheKey, { at: Date.now(), data: result });
+    return res.json(result);
+  } catch (error) {
+    console.error("Top leaderboard error:", error);
+    return res.status(500).json({ error: "Не удалось загрузить общий топ" });
+  }
 });
 // Общий рейтинг
 app.get("/api/leaderboard", async (req, res) => {
