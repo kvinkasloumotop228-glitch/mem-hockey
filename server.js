@@ -225,6 +225,7 @@ app.post("/api/register", async (req, res) => {
   try {
     const nickname = normalizeName(req.body?.nickname);
 
+    if (nicknameKey(nickname) === ADMIN_NICKNAME) return res.status(403).json({ error: "Этот ник зарезервирован." });
     if (!/^[\p{L}\p{N}_ -]{2,16}$/u.test(nickname)) {
       return res.status(400).json({
         error: "Ник должен содержать от 2 до 16 букв, цифр или символов _ -"
