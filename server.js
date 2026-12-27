@@ -84,6 +84,7 @@ async function penalizeLeaver(player) {
       .update({ elo: Math.max(0, Number(data.elo || 1000) - 100), games: Number(data.games || 0) + 1, losses: Number(data.losses || 0) + 1 })
       .eq("nickname_key", key);
     if (updateError) throw updateError;
+    try { await recordPlayerActivity(player.nickname, 0, -100); } catch (activityError) { console.error("Forfeit Elo history error:", activityError); }
   } catch (error) {
     console.error("Forfeit penalty error:", error);
   }
@@ -101,6 +102,14 @@ function hashToken(token) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+async function recordPlayerActivity(nickname, seconds = 0, eloDelta = 0) {
+  const { error } = await supabase.from('hockey_player_activity').insert({
+    nickname_key: nicknameKey(nickname), nickname: normalizeName(nickname),
+    seconds: Math.max(0, Math.min(30, Math.floor(Number(seconds) || 0))),
+    elo_delta: Math.max(-100, Math.min(100, Math.trunc(Number(eloDelta) || 0)))
+  });
+  if (error) throw error;
+}
 function publicPlayer(player) {
   return {
     nickname: player.nickname,
@@ -257,6 +266,7 @@ app.post("/api/online-result", async (req, res) => {
       .select("nickname, elo, games, wins, losses")
       .single();
     if (updateError) throw updateError;
+    try { await recordPlayerActivity(nickname, 0, delta); } catch (activityError) { console.error("Elo activity history error:", activityError); }
     return res.json({ ok: true, player: publicPlayer(updated) });
   } catch (error) {
     console.error("Online result error:", error);
@@ -264,6 +274,40 @@ app.post("/api/online-result", async (req, res) => {
   }
 });
 
+// Учёт игрового времени, привязанный к подтверждённому аккаунту.
+app.post("/api/played-time", async (req, res) => {
+  try {
+    const nickname = normalizeName(req.body?.nickname), token = String(req.body?.token || ""), seconds = Number(req.body?.seconds);
+    if (!/^[a-f0-9]{64}$/i.test(token) || !Number.isInteger(seconds) || seconds < 1 || seconds > 20) return res.status(400).json({ error: "Неверные данные игрового времени" });
+    const { data: player, error } = await supabase.from("hockey_players").select("auth_token_hash").eq("nickname_key", nicknameKey(nickname)).maybeSingle();
+    if (error) throw error;
+    if (!player || player.auth_token_hash !== hashToken(token)) return res.status(401).json({ error: "Не удалось подтвердить аккаунт" });
+    await recordPlayerActivity(nickname, seconds, 0);
+    return res.json({ ok: true });
+  } catch (error) { console.error("Played time error:", error); return res.status(500).json({ error: "Не удалось сохранить игровое время" }); }
+});
+
+// Общий топ игрового времени и изменения Elo за день, неделю и всё время.
+app.get("/api/top", async (req, res) => {
+  try {
+    const kind = req.query.kind === "time" ? "time" : "elo";
+    const period = ["day", "week", "all"].includes(req.query.period) ? req.query.period : "day";
+    let query = supabase.from("hockey_player_activity").select("nickname_key,nickname,seconds,elo_delta,occurred_at");
+    if (period === "day") query = query.gte("occurred_at", new Date(Date.now() - 86400000).toISOString());
+    if (period === "week") query = query.gte("occurred_at", new Date(Date.now() - 7 * 86400000).toISOString());
+    const { data: activity, error } = await query.limit(100000);
+    if (error) throw error;
+    const totals = new Map();
+    for (const row of activity || []) { const key = row.nickname_key; if (!totals.has(key)) totals.set(key, { nickname: row.nickname, value: 0 }); totals.get(key).value += kind === "time" ? Number(row.seconds || 0) : Number(row.elo_delta || 0); }
+    let players;
+    if (kind === "elo" && period === "all") {
+      const { data, error: playersError } = await supabase.from("hockey_players").select("nickname,elo").order("elo", { ascending: false }).limit(100);
+      if (playersError) throw playersError;
+      players = (data || []).map(player => ({ nickname: player.nickname, value: Number(player.elo || 1000) }));
+    } else { players = Array.from(totals.values()).filter(player => player.value > 0 || (kind === "elo" && player.value < 0)).sort((a,b) => b.value - a.value).slice(0,100); }
+    return res.json({ players });
+  } catch (error) { console.error("Top leaderboard error:", error); return res.status(500).json({ error: "Не удалось загрузить общий топ" }); }
+});
 // Общий рейтинг
 app.get("/api/leaderboard", async (req, res) => {
   try {
