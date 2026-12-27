@@ -595,8 +595,16 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 @keyframes rgbNickFlow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 .promo-card{width:100%;max-width:380px;margin:10px auto 0;padding:12px;border:1px solid #a86cff99;border-radius:12px;background:linear-gradient(120deg,#21133e,#102b42);color:#fff;cursor:pointer;font-weight:900;box-shadow:0 0 18px #8c45ff33}
 .promo-card small{display:block;margin-top:4px;color:#e6d8ff;font-weight:600}
-.promo-panel{width:min(440px,100%);padding:24px 20px;border:2px solid #a86cff;border-radius:20px;background:linear-gradient(145deg,#172044,#102f3d);text-align:center;box-shadow:0 0 35px #8c45ff55}
-.promo-panel h2{margin-bottom:12px;color:#fff}.promo-price{font-size:1.45rem;font-weight:1000;color:#ffe28a;margin:12px 0}.promo-preview{font-size:clamp(2.2rem,9vw,3.4rem);margin:14px 0}.promo-note{color:#d5e6f4;font-size:.88rem;line-height:1.45;margin:12px 0 18px}
+.promo-layout{width:min(900px,100%);margin:14px auto;display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,1.2fr);gap:14px;align-items:start}
+.promo-options{display:grid;gap:10px;min-width:0}
+.promo-option{width:100%;min-width:0;padding:15px;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal;border:1px solid #8ed8e688;border-radius:14px;background:#ffffff10;color:#fff;font-weight:900;cursor:pointer}
+.promo-option small{display:block;margin-top:6px;color:#ffe28a;font-weight:700}
+.promo-option.active{border-color:#ffe08a;background:linear-gradient(135deg,#75521d,#254d58);box-shadow:0 0 16px #ffe08a33}
+.promo-details{min-width:0;width:100%}
+.promo-panel{width:100%;min-width:0;padding:24px 20px;border:2px solid #a86cff;border-radius:20px;background:linear-gradient(145deg,#172044,#102f3d);text-align:center;box-shadow:0 0 35px #8c45ff55;overflow-wrap:anywhere}
+.promo-panel h2{margin-bottom:12px;color:#fff;overflow-wrap:anywhere}.promo-price{font-size:1.45rem;font-weight:1000;color:#ffe28a;margin:12px 0}.promo-preview{font-size:clamp(2.2rem,9vw,3.4rem);margin:14px 0}.promo-note{color:#d5e6f4;font-size:.88rem;line-height:1.45;margin:12px 0 18px;overflow-wrap:anywhere}
+#shopScreen .shop-page,#shopScreen .shop-page-content,#shopScreen .shop-page *{min-width:0;overflow-wrap:anywhere}
+@media(max-width:650px){.promo-layout{grid-template-columns:minmax(0,1fr)}.promo-options{grid-template-columns:repeat(2,minmax(0,1fr))}.promo-option{padding:11px 9px;font-size:.85rem}.promo-panel{padding:18px 12px}}
 </style>
 </head>
 <body>
@@ -759,12 +767,20 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
    </div></section>
    <section class="shop-page" id="promosPage"><div class="shop-page-content">
     <div class="garland">🎁 🌈 ✨ 🎁 🌈</div><h2>🎁 АКЦИИ</h2><div class="subtitle">Все специальные предложения МЕМ-ХОККЕЯ в одном месте</div>
-    <div class="promo-panel">
-     <div style="font-size:2rem">🌈 🎁</div>
-     <h2>ПЕРЕЛИВАЮЩИЙСЯ RGB-НИК</h2>
-     <div class="promo-preview"><span class="rgb-nick">Admin</span></div>
-     <div class="promo-price">45 ₽</div>
-     <p class="promo-note">Твой ник будет переливаться всеми цветами радуги прямо в игре. Для оформления заказа свяжись с администрацией игры.</p>
+    <div class="promo-layout">
+     <div class="promo-options" aria-label="Список акций">
+      <button type="button" class="promo-option active" data-promo="rgb">🌈 Переливающийся RGB-ник<small>45 ₽</small></button>
+      <button type="button" class="promo-option" data-promo="admin">🛡️ Админ панель<small>Новая акция</small></button>
+     </div>
+     <div class="promo-details" id="promoDetails" aria-live="polite">
+      <div class="promo-panel">
+       <div style="font-size:2rem">🌈 🎁</div>
+       <h2>ПЕРЕЛИВАЮЩИЙСЯ RGB-НИК</h2>
+       <div class="promo-preview"><span class="rgb-nick">Admin</span></div>
+       <div class="promo-price">45 ₽</div>
+       <p class="promo-note">Твой ник будет переливаться всеми цветами радуги прямо в игре. Для оформления заказа свяжись с администрацией игры.</p>
+      </div>
+     </div>
     </div>
     <div class="music-coming"><strong>✨ СКОРО НОВЫЕ АКЦИИ</strong><span>Здесь будут появляться все новые специальные предложения и бонусы.</span></div>
    </div></section>
@@ -1456,6 +1472,15 @@ function setShopTab(pageId,scroll=true){
  const page=$(pageId);if(scroll&&page&&carousel)carousel.scrollTo({left:page.offsetLeft,behavior:'smooth'});
 }
 document.querySelectorAll('#shopScreen .shop-tab').forEach(tab=>tab.addEventListener('click',()=>setShopTab(tab.dataset.shopTarget)));
+const promoDetails=$('promoDetails');
+const promoDescriptions={
+ rgb:`<div class="promo-panel"><div style="font-size:2rem">🌈 🎁</div><h2>ПЕРЕЛИВАЮЩИЙСЯ RGB-НИК</h2><div class="promo-preview"><span class="rgb-nick">Admin</span></div><div class="promo-price">45 ₽</div><p class="promo-note">Твой ник будет переливаться всеми цветами радуги прямо в игре. Для оформления заказа свяжись с администрацией игры.</p></div>`,
+ admin:`<div class="promo-panel"><div style="font-size:2rem">🛡️ ⚙️</div><h2>АДМИН ПАНЕЛЬ</h2><div class="promo-note">Дополнительная панель с информацией и игровыми настройками. В этой версии игрок сможет только просматривать доступные сведения: функции БАНА и КИКА отсутствуют. Заблокировать или выгнать других игроков через неё нельзя.</div><div class="promo-price">Без бана и кика</div></div>`
+};
+document.querySelectorAll('#shopScreen .promo-option').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('#shopScreen .promo-option').forEach(item=>item.classList.toggle('active',item===button));
+ if(promoDetails)promoDetails.innerHTML=promoDescriptions[button.dataset.promo]||'';
+}));
 document.querySelectorAll('#coinPacks [data-coin-pack]').forEach(button=>button.addEventListener('click',()=>{
  const coins=button.dataset.coinPack,price=button.dataset.coinPrice;
  const nickname=currentName||'не указан';
