@@ -546,6 +546,8 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
   #menuScreen .showcase-play { min-height:92px !important; }
 }
 
+
+@media (max-width:900px) and (pointer:coarse){body.phone-menu-settings #settingsScreen [data-settings-tab="controls"],body.phone-menu-settings #settingsScreen [data-settings-section="controls"]{display:none!important}}
 </style>
 </head>
 <body>
@@ -605,7 +607,7 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
       <button class="showcase-card showcase-play" id="btnPlay"><span class="showcase-icon">🏒</span><strong>ИГРАТЬ</strong><small>Начать хоккейный матч</small></button>
       <button class="showcase-card" id="btnBots"><span class="showcase-icon">🤖</span><strong>С БОТАМИ</strong><small>1 на 1, 2 на 2, 3 на 3</small></button>
       <button class="showcase-card" id="btnOnline"><span class="showcase-icon">🌐</span><strong>ОНЛАЙН</strong><small>Играть с другими игроками</small></button>
-      <button class="showcase-card" id="btnSettings"><span class="showcase-icon">⚙️</span><strong>НАСТРОЙКИ</strong><small>Клавиши, управление, FPS и пинг</small></button>
+      <button class="showcase-card" id="btnSettings"><span class="showcase-icon">⚙️</span><strong>НАСТРОЙКИ</strong><small>Клавиши, FPS и пинг</small></button>
       <button class="showcase-card" id="btnOpenNews"><span class="showcase-icon">🔥</span><strong>МЕМЫ И НОВОСТИ</strong><small>Что нового в мем-хоккее</small></button>
       <button class="showcase-card" id="btnOpenTop"><span class="showcase-icon">🏆</span><strong>ТОП ИГРОКОВ</strong><small>Рейтинг Elo и игровое время</small></button>
       <button class="showcase-card" id="btnOpenShop"><span class="showcase-icon">🛍️</span><strong>МАГАЗИН СКИНОВ</strong><small>Собери свою мем-команду</small></button>
@@ -1829,12 +1831,14 @@ window.addEventListener('keyup',e=>{keys[e.code]=false});
 let settingsReturnTo='menu';
 function applySettingsContext(){
  const inGame=settingsReturnTo==='pause';
+ const hidePhoneControls=!inGame&&matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
  const controlsTab=document.querySelector('[data-settings-tab="controls"]');
  const controlsSection=document.querySelector('[data-settings-section="controls"]');
- if(controlsTab)controlsTab.style.display=inGame?'':'none';
- if(controlsSection)controlsSection.style.display=inGame?'':'none';
- if(!inGame){const first=document.querySelector('[data-settings-tab="keyboard"]');if(first)first.click();}
- else{const first=document.querySelector('[data-settings-tab="controls"]');if(first)first.click();}
+ document.body.classList.toggle('phone-menu-settings',hidePhoneControls);
+ if(controlsTab)controlsTab.style.display=hidePhoneControls?'none':'';
+ if(controlsSection)controlsSection.style.display=hidePhoneControls?'none':'';
+ if(hidePhoneControls){const first=document.querySelector('[data-settings-tab="keyboard"]');if(first)first.click();}
+ else if(inGame){const first=document.querySelector('[data-settings-tab="controls"]');if(first)first.click();}
 }
 $('btnSettings').onclick=()=>{settingsReturnTo='menu';applySettingsContext();$('menuScreen').classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
 $('btnPauseSettings').onclick=()=>{settingsReturnTo='pause';applySettingsContext();resultScreen.classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
