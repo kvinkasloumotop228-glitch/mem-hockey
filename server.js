@@ -116,7 +116,8 @@ function publicPlayer(player) {
     elo: player.elo,
     games: player.games,
     wins: player.wins,
-    losses: player.losses
+    losses: player.losses,
+    coins: Number(player.coins || 0)
   };
 }
 
@@ -156,9 +157,10 @@ app.post("/api/register", async (req, res) => {
         elo: 1000,
         games: 0,
         wins: 0,
-        losses: 0
+        losses: 0,
+        coins: 0
       })
-      .select("nickname, elo, games, wins, losses")
+      .select("nickname, elo, games, wins, losses, coins")
       .single();
 
     if (error) {
@@ -202,7 +204,7 @@ app.post("/api/login", async (req, res) => {
 
     const { data, error } = await supabase
       .from("hockey_players")
-      .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses")
+      .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses, coins")
       .eq("nickname_key", nicknameKey(nickname))
       .maybeSingle();
 
@@ -232,6 +234,38 @@ app.post("/api/login", async (req, res) => {
     return res.status(500).json({
       error: "Ошибка входа"
     });
+  }
+});
+
+// Сохранение серверного баланса монет. Запрос привязан к токену аккаунта.
+app.post("/api/economy", async (req, res) => {
+  try {
+    const nickname = normalizeName(req.body?.nickname);
+    const token = String(req.body?.token || "");
+    const coins = Number(req.body?.coins);
+    if (!/^[a-f0-9]{64}$/i.test(token) || !Number.isSafeInteger(coins) || coins < 0 || coins > 1000000000) {
+      return res.status(400).json({ error: "Неверные данные баланса" });
+    }
+    const { data: player, error: findError } = await supabase
+      .from("hockey_players")
+      .select("nickname_key, auth_token_hash")
+      .eq("nickname_key", nicknameKey(nickname))
+      .maybeSingle();
+    if (findError) throw findError;
+    if (!player || player.auth_token_hash !== hashToken(token)) {
+      return res.status(401).json({ error: "Не удалось подтвердить аккаунт" });
+    }
+    const { data: updated, error: updateError } = await supabase
+      .from("hockey_players")
+      .update({ coins })
+      .eq("nickname_key", nicknameKey(nickname))
+      .select("coins")
+      .single();
+    if (updateError) throw updateError;
+    return res.json({ ok: true, coins: Number(updated.coins || 0) });
+  } catch (error) {
+    console.error("Economy save error:", error);
+    return res.status(500).json({ error: "Не удалось сохранить монеты" });
   }
 });
 
