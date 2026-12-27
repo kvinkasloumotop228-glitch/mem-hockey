@@ -1194,6 +1194,27 @@ function stopGameMusic(){gameTrack.pause();try{gameTrack.currentTime=0}catch{}}
 function playHitSound(){resumeAudio();playTone(180+Math.random()*80,.08,'triangle',.2)}
 function playGoalSound(){resumeAudio();[330,440,554,659,880].forEach((f,i)=>playTone(f,[.12,.12,.12,.22,.28][i],i===4?'triangle':'square',.25,i*.12))}
 function syncMusicButton(){ $('musicBtn').textContent=(menuScreen.classList.contains('hidden')&&!resultScreen.classList.contains('hidden')?menuPhonkOn:(!running?menuPhonkOn:gameMusicOn))?'🔊':'🔇';$('btnMenuMusic').textContent='🔊 Музыка: '+(menuPhonkOn?'ВКЛ':'ВЫКЛ')}
+$('menuTrackSelect').addEventListener('change',e=>changeMusicSelection('menu',e.target.value));
+$('gameTrackSelect').addEventListener('change',e=>changeMusicSelection('game',e.target.value));
+$('btnMenuMusic').addEventListener('click',()=>{
+ menuPhonkOn=!menuPhonkOn;
+ if(menuPhonkOn){if(!running)startMenuPhonk()}else stopMenuPhonk();
+ syncMusicButton();
+});
+$('musicBtn').addEventListener('click',()=>{
+ if(running&&!resultScreen.classList.contains('hidden')){
+  gameMusicOn=!gameMusicOn;
+  if(gameMusicOn)startGameMusic();else stopGameMusic();
+ }else{
+  menuPhonkOn=!menuPhonkOn;
+  if(menuPhonkOn)startMenuPhonk();else stopMenuPhonk();
+ }
+ syncMusicButton();
+});
+[menuTrack,gameTrack].forEach((audio)=>{
+ audio.addEventListener('error',()=>console.error('Ошибка загрузки музыки:',audio.currentSrc,audio.error?.code));
+});
+
 $('btnEnter').addEventListener('click',()=>{
  if(!currentAccount || !currentToken){
   setAccountStatus('Сначала создай аккаунт или войди!');
