@@ -69,6 +69,25 @@ const queues = {
 
 const rooms = new Map();
 const playerRooms = new Map();
+const onlineBans = new Map();
+const ONLINE_BAN_MS = 20 * 60 * 1000;
+
+async function penalizeLeaver(player) {
+  if (!player?.nickname) return;
+  const key = nicknameKey(player.nickname);
+  onlineBans.set(key, Date.now() + ONLINE_BAN_MS);
+  try {
+    const { data, error } = await supabase.from("hockey_players")
+      .select("elo, games, losses").eq("nickname_key", key).maybeSingle();
+    if (error || !data) throw error || new Error("player not found");
+    const { error: updateError } = await supabase.from("hockey_players")
+      .update({ elo: Math.max(0, Number(data.elo || 1000) - 100), games: Number(data.games || 0) + 1, losses: Number(data.losses || 0) + 1 })
+      .eq("nickname_key", key);
+    if (updateError) throw updateError;
+  } catch (error) {
+    console.error("Forfeit penalty error:", error);
+  }
+}
 
 function normalizeName(name) {
   return String(name || "").trim().slice(0, 16);
@@ -337,25 +356,30 @@ function removeFromQueues(ws) {
 
 function leaveRoom(ws) {
   const roomId = playerRooms.get(ws);
-
   if (!roomId) return;
-
   playerRooms.delete(ws);
-
   const room = rooms.get(roomId);
+  if (!room || room.finished) return;
+  const leaverIndex = room.players.indexOf(ws);
+  if (leaverIndex < 0) return;
 
-  if (!room) return;
+  room.finished = true;
+  const teamSize = MODES[room.mode] / 2;
+  const losingTeam = leaverIndex < teamSize ? "blue" : "red";
+  const winnerTeam = losingTeam === "blue" ? "red" : "blue";
+  penalizeLeaver(ws.player);
 
-  room.players = room.players.filter(player => player !== ws);
-
+  const result = {
+    type: "forfeit",
+    winnerTeam,
+    losingTeam,
+    leaver: ws.player?.nickname || "Игрок",
+    penaltyMinutes: 20
+  };
   for (const player of room.players) {
     playerRooms.delete(player);
-
-    send(player, {
-      type: "opponent_left"
-    });
+    if (player !== ws && player.readyState === WebSocket.OPEN) send(player, result);
   }
-
   rooms.delete(roomId);
 }
 
@@ -380,6 +404,14 @@ function joinQueue(ws, mode) {
     });
     return;
   }
+
+  const banUntil = onlineBans.get(nicknameKey(ws.player.nickname)) || 0;
+  if (banUntil > Date.now()) {
+    const minutes = Math.ceil((banUntil - Date.now()) / 60000);
+    send(ws, { type: "error", message: `За выход из матча онлайн заблокирован ещё на ${minutes} мин.` });
+    return;
+  }
+  onlineBans.delete(nicknameKey(ws.player.nickname));
 
   removePlayer(ws);
 
