@@ -1306,7 +1306,7 @@ function startOnlineMatch(data){
  startMatch();
  const count=Number(data.playersCount)||Number(data.mode?.[0])*2||2;
  onlineMatch.active=true;onlineMatch.host=data.playerIndex===0;onlineMatch.playerIndex=data.playerIndex;
- onlineMatch.teamSize=count/2;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.resultSent=false;onlineMatch.lastInputSendAt=0;onlineMatch.lastSnapshotAt=0;
+ onlineMatch.teamSize=count/2;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.resultSent=false;onlineMatch.forfeit=false;onlineMatch.lastInputSendAt=0;onlineMatch.lastSnapshotAt=0;
  onlineMatch.shootWasDown={};onlineMatch.inputs={};
  const colors=['#4da3ff','#ff6b6b','#36b878','#f0a33a','#9b70d6','#e36a9b'];
  onlineMatch.players=Array.from({length:count},(_,i)=>({
@@ -1397,16 +1397,20 @@ function startOnlineSearch(n){
       if(Number.isFinite(ax)&&Number.isFinite(ay))onlineMatch.inputs[data.playerIndex]={ax:Math.max(-1,Math.min(1,ax)),ay:Math.max(-1,Math.min(1,ay)),shoot:!!data.payload.shoot,receivedAt:performance.now()};
      }else if(data.playerIndex===0&&!onlineMatch.host)onlineApplySnapshot(data.payload);
    }
-   else if(data.type==='opponent_left'){
+   else if(data.type==='forfeit'){
     onlineMatched=false;
-    if(onlineMatch.active){
-     running=false;onlineMatch.active=false;onlineMatch.ended=true;matchEnded=true;
-     setOnlineStatus('Соперник отключился. Матч остановлен.');
+    if(onlineMatch.active&&!onlineMatch.ended){
+     const iAmBlue=onlineMatch.playerIndex<onlineMatch.teamSize;
+     const iWon=(iAmBlue?'blue':'red')===data.winnerTeam;
+     onlineMatch.forfeit=true;
+     scoreP=iWon?1:0;scoreAI=iWon?0:1;
+     updateScore();
+     setOnlineStatus(iWon?'Соперник вышел. Техническая победа!':'Твоя команда покинула матч. Техническое поражение.');
+     showResult(false);
     }else{
-     setOnlineStatus('Один из игроков отключился. Выбери режим, чтобы начать новый поиск.');
+     setOnlineStatus('Игрок покинул матч. За выход предусмотрена блокировка онлайна на 20 минут.');
     }
     document.querySelectorAll('[data-online-mode]').forEach(b=>b.disabled=false);
-    closeOnlineConnection(false);
    }
    else if(data.type==='error'){
     setOnlineStatus('Ошибка сервера: '+(data.message||'неизвестная ошибка'));
@@ -1498,6 +1502,7 @@ function showResult(paused=false){
   const delta=a>b?ELO_WIN:a<b?ELO_LOSS:0;
   eloChangeEl.textContent='Сохраняем результат и Elo…';eloChangeEl.className='elo-change zero';
   if(!onlineMatch.resultSent){onlineMatch.resultSent=true;submitOnlineResult(delta).then(result=>{eloChangeEl.textContent=delta>0?`Elo +${delta} → ${result.elo}`:delta<0?`Elo ${delta} → ${result.elo}`:'Elo без изменений';eloChangeEl.className=delta>0?'elo-change plus':delta<0?'elo-change minus':'elo-change zero';}).catch(err=>{console.error('Не удалось сохранить онлайн Elo:',err);eloChangeEl.textContent='Не удалось сохранить Elo. Проверь соединение и обнови игру.';});}
+  if(onlineMatch.forfeit&&delta>0){const reward=200;economy.coins+=reward;saveEconomy();renderShop();eloChangeEl.textContent+=` · 🪙 +${reward} за техническую победу`;}
   if(onlineMatch.host)onlineSnapshot(true);if(menuPhonkOn)startMenuPhonk();syncMusicButton();return;
  }
  document.body.classList.remove("match-active");
