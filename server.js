@@ -295,8 +295,13 @@ app.get("/api/top", async (req, res) => {
     let query = supabase.from("hockey_player_activity").select("nickname_key,nickname,seconds,elo_delta,occurred_at");
     if (period === "day") query = query.gte("occurred_at", new Date(Date.now() - 86400000).toISOString());
     if (period === "week") query = query.gte("occurred_at", new Date(Date.now() - 7 * 86400000).toISOString());
-    const { data: activity, error } = await query.limit(100000);
-    if (error) throw error;
+    let activity = [];
+    for (let offset = 0; offset < 100000; offset += 1000) {
+      const { data: page, error } = await query.range(offset, offset + 999);
+      if (error) throw error;
+      activity.push(...(page || []));
+      if (!page || page.length < 1000) break;
+    }
     const totals = new Map();
     for (const row of activity || []) { const key = row.nickname_key; if (!totals.has(key)) totals.set(key, { nickname: row.nickname, value: 0 }); totals.get(key).value += kind === "time" ? Number(row.seconds || 0) : Number(row.elo_delta || 0); }
     let players;
