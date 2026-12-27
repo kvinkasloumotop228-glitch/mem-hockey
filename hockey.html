@@ -168,6 +168,29 @@ body.match-active #snowfall{display:block;opacity:.24}
 #menuScreen .note{grid-area:footer;justify-self:center;align-self:end;margin-top:42px}
 #menuScreen .selected-skin,#menuScreen #skinList{display:none!important}
 
+/* Полноэкранный магазин: разделы скинов и музыки листаются по горизонтали */
+#shopScreen{position:fixed;inset:0;width:100vw;height:100dvh;padding:0!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important}
+#shopScreen .shop-fullscreen{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;background:linear-gradient(145deg,#102c3a,#173f4a 55%,#102631);color:#fff;padding:clamp(8px,2vw,22px);box-sizing:border-box}
+#shopScreen .shop-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px}
+#shopScreen .shop-tabs{display:flex;gap:8px}
+#shopScreen .shop-tab{border:1px solid #ffe08a88;border-radius:12px;padding:10px 22px;background:#ffffff12;color:#fff1c9;font-weight:1000;font-size:clamp(.9rem,1.5vw,1.1rem)}
+#shopScreen .shop-tab.active{background:linear-gradient(135deg,#b7791f,#e0ad48);color:#182c35;border-color:#ffe8a3}
+#shopScreen .shop-top-actions{display:flex;align-items:center;gap:12px}
+#shopScreen .shop-carousel{display:flex;flex:1;min-height:0;width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin}
+#shopScreen .shop-page{flex:0 0 100%;width:100%;height:100%;min-width:0;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;overscroll-behavior:contain}
+#shopScreen .shop-page-content{width:min(1100px,100%);min-height:100%;margin:0 auto;padding:8px clamp(8px,2vw,24px) 28px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch}
+#shopScreen .shop-page h2{text-align:center;font-size:clamp(1.7rem,4vw,3rem);margin:5px 0}
+#shopScreen .shop-page .subtitle{text-align:center;margin-bottom:12px}
+#shopScreen .shop-page .shop-grid{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#shopScreen .shop-page .shop-item{padding:12px}
+#shopScreen .shop-page .shop-item button{font-size:.85rem;padding:9px}
+#shopScreen .shop-page .music-picker,#shopScreen .shop-page .music-coming{width:min(850px,100%);margin:12px auto}
+#shopScreen .shop-page .music-picker{padding:clamp(14px,2vw,24px);border:1px solid #ffe19666;border-radius:18px;background:#ffffff10;box-sizing:border-box}
+#shopScreen .shop-page .music-select{font-size:1rem;padding:14px}
+#shopScreen .shop-page #musicTrackShop{width:min(850px,100%);margin:0 auto 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+#shopScreen .shop-page #musicTrackShop .shop-item{padding:14px;border:1px solid #ffe08a66;border-radius:12px;background:#ffffff0d}
+#shopScreen .shop-page #musicTrackShop small{display:block;color:#b9f4e9;margin-top:5px}
+@media(max-width:600px){#shopScreen .shop-fullscreen{padding:7px}#shopScreen .shop-topbar{gap:7px}#shopScreen .shop-tab{padding:9px 13px}#shopScreen .shop-top-actions{gap:7px}#shopScreen .shop-top-actions .menu-btn{padding:9px 12px;font-size:.8rem}#shopScreen .shop-page .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#shopScreen .shop-page .shop-item{padding:9px 6px}}
 /* Музыка и мемы — самостоятельные полноэкранные витрины с прокруткой */
 #musicShopScreen,#newsScreen{padding:0!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important}
 #musicShopScreen .shop-screen-box,#newsScreen .showcase-news-box{
@@ -615,7 +638,7 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
       <button class="showcase-card" id="btnOpenShop"><span class="showcase-icon">🛍️</span><strong>МАГАЗИН</strong><small>Покупай скины за монеты</small></button>
       <button class="showcase-card" id="btnOpenTop"><span class="showcase-icon">🏆</span><strong>ТОП ИГРОКОВ</strong><small>Рейтинг Elo и игровое время</small></button>
       
-      <button class="showcase-card" id="btnOpenMusicShop"><span class="showcase-icon">🎧</span><strong>МУЗЫКА</strong><small>Выбери трек для игры</small></button>
+      
       <a class="showcase-card" href="https://www.tiktok.com/@klima1s?lang=ru-RU" target="_blank" rel="noopener noreferrer"><span class="showcase-icon">🎵</span><strong>НАШ TIKTOK КАНАЛ</strong><small>Смотри мемы и новые скины</small></a>
       <a class="showcase-card showcase-telegram" href="https://t.me/hockey_mem1" target="_blank" rel="noopener noreferrer"><span class="showcase-icon">✈️</span><strong>УЗНАТЬ В ТГК</strong><small>Новости, мемы и обновления</small></a>
     </div>
@@ -677,30 +700,27 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 </div>
 
 <div class="overlay hidden festive-bg" id="shopScreen">
-  <div class="menu-box festive-box shop-screen-box"><div class="garland">🎄 🎁 ❄️ 🎁 🎄</div><h2>🛒 МАГАЗИН СКИНОВ</h2><div class="subtitle">Выбирай мем и забирай его в коллекцию</div>
-  <div class="shop-head"><label>ТВОИ МОНЕТЫ</label><span class="coin-balance" id="coinBalance">🪙 0</span></div>
-  <div class="shop-section-title">🎁 НАЧАЛЬНЫЕ СКИНЫ</div>
-  <div class="shop-grid" id="initialSkinList"></div>
-  <div class="shop-section-title">🏒 СКИНЫ ИГРОКОВ</div>
-  <div class="shop-grid" id="shopList"></div>
-  <div class="shop-section-title">✨ СДЕЛАТЬ СВОЙ СКИН</div>
-  <div class="custom-skin-panel" id="customSkinPanel">
-    <div id="customSkinLock" class="note">🔒 Доступ откроется при 1800 Elo и 10 000 монет.</div>
-    <div id="customSkinCreator" style="display:none">
-      <div class="note">Загрузи фотографию — она станет лицом твоего хоккеиста.</div>
-      <input id="customSkinPhoto" type="file" accept="image/*" style="display:block;width:100%;margin:10px 0;color:#fff">
-      <button class="menu-btn" id="btnCreateCustomSkin" disabled>СОЗДАТЬ СВОЙ СКИН</button>
-      <div class="note" id="customSkinStatus">Выбери фотографию.</div>
-    </div>
+ <div class="shop-fullscreen">
+  <div class="shop-topbar">
+   <div class="shop-tabs"><button type="button" class="shop-tab active" data-shop-target="skinsPage">🎁 СКИНЫ</button><button type="button" class="shop-tab" data-shop-target="musicPage">🎵 МУЗЫКА</button></div>
+   <div class="shop-top-actions"><span class="coin-balance" id="coinBalance">🪙 0</span><button class="menu-btn secondary" id="btnShopBack">← НАЗАД</button></div>
   </div>
-  <button class="menu-btn secondary" id="btnShopBack">← НАЗАД В МЕНЮ</button></div>
-</div>
-<div class="overlay hidden festive-bg" id="musicShopScreen">
-  <div class="menu-box festive-box shop-screen-box"><div class="garland">🎄 🎶 ❄️ 🎶 🎄</div><h2>🎵 МАГАЗИН МУЗЫКИ</h2><div class="subtitle">Выбери отдельную песню для меню и матча</div>
-  <div class="menu-section music-picker"><label for="menuTrackSelect">🎄 МУЗЫКА В ГЛАВНОМ МЕНЮ</label><select class="music-select" id="menuTrackSelect"></select><small>Выбранная песня будет играть на главном экране.</small></div>
-  <div class="menu-section music-picker"><label for="gameTrackSelect">🏒 МУЗЫКА ВО ВРЕМЯ МАТЧА</label><select class="music-select" id="gameTrackSelect"></select><small>Выбранная песня будет играть во время хоккея.</small></div>
-  <div class="music-coming"><strong>🪙 МУЗЫКАЛЬНЫЙ МАГАЗИН</strong><span>Две песни изначально бесплатные. Остальные покупаются за монеты и остаются у тебя навсегда.</span></div><div id="musicTrackShop" class="shop-list"></div>
-  <button class="menu-btn secondary" id="btnMusicShopBack">← НАЗАД В МЕНЮ</button></div>
+  <div class="shop-carousel" id="shopCarousel">
+   <section class="shop-page" id="skinsPage"><div class="shop-page-content">
+    <div class="garland">🎄 🎁 ❄️ 🎁 🎄</div><h2>🎁 МАГАЗИН СКИНОВ</h2><div class="subtitle">Выбирай мем и забирай его в коллекцию</div>
+    <div class="shop-section-title">🎁 НАЧАЛЬНЫЕ СКИНЫ</div><div class="shop-grid" id="initialSkinList"></div>
+    <div class="shop-section-title">🏒 СКИНЫ ИГРОКОВ</div><div class="shop-grid" id="shopList"></div>
+    <div class="shop-section-title">✨ СДЕЛАТЬ СВОЙ СКИН</div>
+    <div class="custom-skin-panel" id="customSkinPanel"><div id="customSkinLock" class="note">🔒 Доступ откроется при 1800 Elo и 10 000 монет.</div><div id="customSkinCreator" style="display:none"><div class="note">Загрузи фотографию — она станет лицом твоего хоккеиста.</div><input id="customSkinPhoto" type="file" accept="image/*" style="display:block;width:100%;margin:10px 0;color:#fff"><button class="menu-btn" id="btnCreateCustomSkin" disabled>СОЗДАТЬ СВОЙ СКИН</button><div class="note" id="customSkinStatus">Выбери фотографию.</div></div></div>
+   </div></section>
+   <section class="shop-page" id="musicPage"><div class="shop-page-content">
+    <div class="garland">🎄 🎶 ❄️ 🎶 🎄</div><h2>🎵 МУЗЫКА</h2><div class="subtitle">Выбирай музыку для меню и хоккейного матча</div>
+    <div class="menu-section music-picker"><label for="menuTrackSelect">🎄 МУЗЫКА В ГЛАВНОМ МЕНЮ</label><select class="music-select" id="menuTrackSelect"></select><small>Выбранная песня будет играть на главном экране.</small></div>
+    <div class="menu-section music-picker"><label for="gameTrackSelect">🏒 МУЗЫКА ВО ВРЕМЯ МАТЧА</label><select class="music-select" id="gameTrackSelect"></select><small>Выбранная песня будет играть во время хоккея.</small></div>
+    <div class="music-coming"><strong>🪙 МУЗЫКАЛЬНЫЙ МАГАЗИН</strong><span>Две песни изначально бесплатные. Остальные покупаются за монеты и остаются у тебя навсегда.</span></div><div id="musicTrackShop" class="shop-list"></div>
+   </div></section>
+  </div>
+ </div>
 </div>
 <div class="overlay hidden festive-bg" id="newsScreen">
   <div class="menu-box festive-box showcase-news-box">
@@ -767,7 +787,7 @@ const canvas=$('game'),W=canvas.width,H=canvas.height;let ctx=canvas.getContext(
  resizeSnow();drawSnow();
 })();
 const scoreEl=$('score'),statusEl=$('status'),mobileControls=$('mobileControls'),desktopHint=$('desktopHint');
-const menuScreen=$('menuScreen'),loadingScreen=$('loadingScreen'),shopScreen=$('shopScreen'),musicShopScreen=$('musicShopScreen'),resultScreen=$('resultScreen');
+const menuScreen=$('menuScreen'),loadingScreen=$('loadingScreen'),shopScreen=$('shopScreen'),resultScreen=$('resultScreen');
 const playerNameInput=$('playerName'),myEloEl=$('myElo'),playerHud=$('playerHud'),eloChangeEl=$('eloChange');
 const safeStorage = {
   get(k) {
@@ -1274,7 +1294,7 @@ $('btnEnter').addEventListener('click',()=>{
  renderShop();
  syncMusicButton();
 });
-$('btnOpenShop').onclick=()=>{menuScreen.classList.add('hidden');shopScreen.classList.remove('hidden');renderShop()};
+$('btnOpenShop').onclick=()=>{menuScreen.classList.add('hidden');shopScreen.classList.remove('hidden');renderShop();renderMusicShop();$('shopCarousel').scrollLeft=0;setShopTab('skinsPage',false)};
 // Назад из магазина скинов в меню
 $('btnShopBack').onclick=()=>{
  shopScreen.classList.add('hidden');
@@ -1299,18 +1319,18 @@ $('btnTopBack').onclick=()=>{
  menuScreen.classList.remove('hidden');
 };
 
-// Открытие магазина музыки
-$('btnOpenMusicShop').onclick=()=>{
- menuScreen.classList.add('hidden');
- musicShopScreen.classList.remove('hidden');
- renderMusicShop();
-};
-
-// Назад из магазина музыки
-$('btnMusicShopBack').onclick=()=>{
- musicShopScreen.classList.add('hidden');
- menuScreen.classList.remove('hidden');
-};
+// Разделы магазина переключаются кнопками или горизонтальным свайпом.
+function setShopTab(pageId,scroll=true){
+ const carousel=$('shopCarousel');
+ document.querySelectorAll('#shopScreen .shop-tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.shopTarget===pageId));
+ const page=$(pageId);if(scroll&&page&&carousel)carousel.scrollTo({left:page.offsetLeft,behavior:'smooth'});
+}
+document.querySelectorAll('#shopScreen .shop-tab').forEach(tab=>tab.addEventListener('click',()=>setShopTab(tab.dataset.shopTarget)));
+$('shopCarousel').addEventListener('scroll',()=>{
+ const carousel=$('shopCarousel'),pages=Array.from(document.querySelectorAll('#shopScreen .shop-page'));
+ const current=pages.reduce((best,page)=>Math.abs(page.offsetLeft-carousel.scrollLeft)<Math.abs(best.offsetLeft-carousel.scrollLeft)?page:best,pages[0]);
+ if(current)setShopTab(current.id,false);
+},{passive:true});
 let selectedBotMode=1,selectedBotDifficulty='normal';
 $('btnPlay').onclick=()=>{menuScreen.classList.add('hidden');$('playChoiceScreen').classList.remove('hidden')};
 $('btnPlayChoiceBack').onclick=()=>{$('playChoiceScreen').classList.add('hidden');menuScreen.classList.remove('hidden')};
@@ -1555,7 +1575,7 @@ function updateScore(){const blue=onlineMatch.active&&onlineMatch.playerIndex>=o
 function resetPuck(dir){puck.x=W/2;puck.y=H/2;if(!dir){puck.vx=puck.vy=0}else{puck.vx=dir*(3.6+Math.random()*1.6);puck.vy=(Math.random()-.5)*4.2}}
 function startMatch(){
  // Закрываем все меню перед запуском, чтобы игровое поле не оставалось под оверлеем.
- ['menuScreen','playChoiceScreen','botModeScreen','onlineModeScreen','shopScreen','newsScreen','musicShopScreen','topScreen'].forEach(id=>{const el=$(id);if(el)el.classList.add('hidden')});
+ ['menuScreen','playChoiceScreen','botModeScreen','onlineModeScreen','shopScreen','newsScreen','topScreen'].forEach(id=>{const el=$(id);if(el)el.classList.add('hidden')});
  setControlEditMode(false);
  if(!Number.isFinite(selectedBotMode)||selectedBotMode<1||selectedBotMode>3)selectedBotMode=1;
  matchStartedAt=Date.now();document.body.classList.add("match-active");
