@@ -418,6 +418,11 @@ function joinQueue(ws, mode) {
     return;
   }
 
+  if (playerRooms.has(ws)) {
+    send(ws, { type: "error", message: "Сначала заверши текущий онлайн-матч." });
+    return;
+  }
+
   const banUntil = onlineBans.get(nicknameKey(ws.player.nickname)) || 0;
   if (banUntil > Date.now()) {
     const minutes = Math.ceil((banUntil - Date.now()) / 60000);
@@ -581,6 +586,12 @@ wss.on("connection", ws => {
         for (let i = 0; i < room.players.length; i++) {
           const player = room.players[i];
           if (player !== ws && !room.disconnected.has(i) && player.readyState === WebSocket.OPEN) player.send(message);
+        }
+
+        if (senderIndex === room.hostIndex && payload.kind === "snapshot" && payload.ended) {
+          room.finished = true;
+          for (const player of room.players) playerRooms.delete(player);
+          rooms.delete(roomId);
         }
 
         return;
