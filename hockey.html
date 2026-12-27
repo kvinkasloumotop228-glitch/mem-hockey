@@ -1674,7 +1674,7 @@ function startOnlineSearch(n){
 
 let adminPuckDrag=null;
 canvas.addEventListener('pointerdown',e=>{
- if(!isAdminAccount||!onlineMatch.active||!onlineMatch.host||!running)return;
+ if(!isAdminAccount||!onlineMatch.active||!running)return;
  const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
  if(Math.hypot(x-puck.x,y-puck.y)>48)return;
  adminPuckDrag={x,y,startX:x,startY:y};canvas.setPointerCapture(e.pointerId);e.preventDefault();
