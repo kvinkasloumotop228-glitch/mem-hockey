@@ -575,6 +575,20 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 
 
 @media (max-width:900px) and (pointer:coarse){body.phone-menu-settings #settingsScreen [data-settings-tab="controls"],body.phone-menu-settings #settingsScreen [data-settings-section="controls"]{display:none!important}}
+
+#adminPanel{position:fixed;inset:0;z-index:300000;background:#071827ee;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+#adminPanel.hidden{display:none}
+.admin-box{width:min(760px,100%);max-height:95vh;overflow:auto;background:linear-gradient(145deg,#173a52,#091b2a);border:2px solid #ffd166;border-radius:18px;padding:18px;color:#fff;box-shadow:0 18px 60px #0009}
+.admin-box h2{color:#ffd166;text-align:center;margin-bottom:12px}
+.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-field{display:flex;flex-direction:column;gap:5px;font-weight:800;font-size:.85rem}
+.admin-field input,.admin-field select,.admin-field textarea{width:100%;padding:10px;border-radius:9px;border:1px solid #7894a8;background:#f4fbff;color:#102331;font:inherit}
+.admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.admin-actions button{padding:10px 13px;border:0;border-radius:9px;background:#e9ad37;color:#172331;font-weight:900;cursor:pointer}
+.admin-actions .secondary{background:#456276;color:#fff}
+#adminPlayers{margin-top:10px;max-height:150px;overflow:auto;background:#06121c88;padding:8px;border-radius:8px;font-size:.9rem}
+#adminStatus{margin-top:9px;color:#ffe39a;min-height:22px}
+@media(max-width:520px){.admin-grid{grid-template-columns:1fr}.admin-box{padding:12px}}
 </style>
 </head>
 <body>
@@ -763,6 +777,37 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 <div class="rink-frame"><canvas id="game" width="900" height="500"></canvas></div>
 <div class="controls" id="desktopHint">Движение: WASD / Стрелки · Удар: Пробел · Меню: Esc</div>
 <div class="mobile-controls" id="mobileControls"><div class="joystick-zone" id="joystick"><div class="joystick-knob" id="knob"></div></div><div class="action-btns"><div class="btn btn-shoot" id="btnShoot">🏒</div><div class="btn" id="btnPause">⏸</div></div></div><div id="controlEditorBar" style="display:none;position:fixed;z-index:1001;left:50%;bottom:10px;top:auto;transform:translateX(-50%);background:transparent;color:white;padding:0;border:0;box-shadow:none;white-space:nowrap;font-weight:700;pointer-events:auto;isolation:isolate"><div class="control-size-row">Джойстик <input type="range" min="70" max="190" step="5" data-control-size="joystick"></div><div class="control-size-row">Бросок <input type="range" min="44" max="130" step="2" data-control-size="btnShoot"></div><div class="control-size-row">Пауза <input type="range" min="44" max="130" step="2" data-control-size="btnPause"></div><button id="controlDone" type="button" style="background:#168b65ee;color:white;font-weight:800">ГОТОВО</button> <button id="controlReset" type="button" title="Сбросить расположение и размеры" style="background:#20384ddd;color:white;font-weight:800">↺ СБРОС</button></div>
+
+
+<div id="adminPanel" class="hidden">
+ <div class="admin-box">
+  <h2>🛡️ АДМИН-ПАНЕЛЬ</h2>
+  <div class="admin-grid">
+   <label class="admin-field">Ник игрока для модерации<input id="adminTarget" maxlength="16" placeholder="Ник игрока"></label>
+   <label class="admin-field">Причина бана<select id="adminReason"><option>Оскорбления</option><option>Спам</option><option>Читерство</option><option>Помехи игре</option><option>Обход правил</option><option>Другое</option></select></label>
+   <label class="admin-field">Срок бана<select id="adminDuration"><option value="10m">10 минут</option><option value="1h">1 час</option><option value="1d">1 день</option><option value="7d">7 дней</option></select></label>
+   <label class="admin-field">Комментарий к бану<input id="adminComment" maxlength="300" placeholder="Подробности нарушения"></label>
+  </div>
+  <div class="admin-actions">
+   <button id="adminBan">🚫 ЗАБАНИТЬ</button><button id="adminKick">👢 КИКНУТЬ</button>
+   <button id="adminRefresh" class="secondary">🔄 ОБНОВИТЬ СПИСОК</button><button id="adminJoin" class="secondary">🏒 ВОЙТИ В ОНЛАЙН-МАТЧ</button>
+  </div>
+  <div id="adminPlayers">Список игроков появится после подключения.</div>
+  <hr style="border-color:#567;margin:14px 0">
+  <h3>Управление текущим матчем</h3>
+  <div class="admin-grid" style="margin-top:10px">
+   <label class="admin-field">Изменить время, секунд (+ / −)<input id="adminTime" type="number" min="-600" max="600" value="30"></label>
+   <label class="admin-field">Скорость игры<select id="adminSpeed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></label>
+  </div>
+  <div class="admin-actions">
+   <button id="adminWin">🏆 ПРИНУДИТЕЛЬНАЯ ПОБЕДА</button><button id="adminLoss">💀 ПРИНУДИТЕЛЬНОЕ ПОРАЖЕНИЕ</button>
+   <button id="adminApplyTime">⏱ ИЗМЕНИТЬ ВРЕМЯ</button><button id="adminApplySpeed">⚡ ПРИМЕНИТЬ СКОРОСТЬ</button>
+   <button id="adminClose" class="secondary">ЗАКРЫТЬ</button>
+  </div>
+  <div id="adminStatus"></div>
+  <small>Перетяни шайбу на катке мышью или пальцем, чтобы задать её положение и направление броска.</small>
+ </div>
+</div>
 
 <script>
 'use strict';
@@ -1402,7 +1447,7 @@ document.querySelectorAll('[data-bot-diff]').forEach(btn=>btn.addEventListener('
 }));
 $('btnStartBotMatch').onclick=()=>{try{currentName=normalizeName(playerNameInput.value);playerNameInput.value=currentName;safeStorage.set('hockey_last_name',currentName);updateMyEloDisplay();setDifficulty(selectedBotDifficulty);stopMenuPhonk();startMatch();}catch(err){console.error('Не удалось запустить матч с ботами:',err);$('botModeStatus').textContent='Ошибка запуска. Обнови страницу и попробуй ещё раз.';$('botModeScreen').classList.remove('hidden');}};
 $('btnOnline').onclick=()=>{$('btnChooseOnline').click()};
-let onlineSocket=null, onlineSearching=false, onlineMatched=false;
+let onlineSocket=null, onlineSearching=false, onlineMatched=false, isAdminAccount=false, adminSpeedMultiplier=1;
 const ONLINE_SERVER='wss://mem-hockey.onrender.com/ws';
 const onlineMatch={active:false,host:false,hostIndex:0,playerIndex:-1,teamSize:1,players:[],inputs:{},disconnected:new Set(),frame:0,shootWasDown:{},ended:false,lastInputSendAt:0,lastSnapshotAt:0};
 let onlineRemoteSkaters=[];
@@ -1415,7 +1460,7 @@ function onlineReadInput(){
 }
 function onlineMoveSkater(sk,input,index){
  const spd=player.baseSpeed*sensitivity;
- sk.vx+=Math.max(-1,Math.min(1,input.ax||0))*spd;sk.vy+=Math.max(-1,Math.min(1,input.ay||0))*spd;
+ sk.vx+=Math.max(-1,Math.min(1,input.ax||0))*spd*adminSpeedMultiplier;sk.vy+=Math.max(-1,Math.min(1,input.ay||0))*spd*adminSpeedMultiplier;
  const max=player.maxSpeed*(.7+Math.min(sensitivity,1.2)*.55),speed=Math.hypot(sk.vx,sk.vy);
  if(speed>max){sk.vx=sk.vx/speed*max;sk.vy=sk.vy/speed*max}
  sk.vx*=.89;sk.vy*=.89;sk.x+=sk.vx;sk.y+=sk.vy;constrainSkaterToRink(sk);
@@ -1442,7 +1487,7 @@ function onlineApplySnapshot(s){
 function startOnlineMatch(data){
  startMatch();
  const count=Number(data.playersCount)||Number(data.mode?.[0])*2||2;
- onlineMatch.active=true;onlineMatch.hostIndex=0;onlineMatch.host=data.playerIndex===onlineMatch.hostIndex;onlineMatch.playerIndex=data.playerIndex;onlineMatch.disconnected=new Set();
+ onlineMatch.active=true;onlineMatch.adminTimeLeft=180;onlineMatch.hostIndex=0;onlineMatch.host=data.playerIndex===onlineMatch.hostIndex;onlineMatch.playerIndex=data.playerIndex;onlineMatch.disconnected=new Set();
  onlineMatch.teamSize=count/2;onlineMatch.frame=0;onlineMatch.ended=false;onlineMatch.resultSent=false;onlineMatch.forfeit=false;onlineMatch.lastInputSendAt=0;onlineMatch.lastSnapshotAt=0;
  onlineMatch.shootWasDown={};onlineMatch.inputs={};
  const colors=['#4da3ff','#ff6b6b','#36b878','#f0a33a','#9b70d6','#e36a9b'];
@@ -1508,11 +1553,15 @@ function startOnlineSearch(n){
    if(data.type==='connected')return;
 
    if(data.type==='authenticated'){
-    ws.send(JSON.stringify({
-     type:'join',
-     mode:`${n}v${n}`
-    }));
-    setOnlineStatus('Аккаунт подтверждён. Ищем соперников…');
+    if(data.isAdmin){
+     isAdminAccount=true;
+     $('adminPanel').classList.remove('hidden');
+     ws.send(JSON.stringify({type:'admin_action',action:{action:'list'}}));
+     setOnlineStatus('Вход администратора подтверждён.');
+    }else{
+     ws.send(JSON.stringify({type:'join',mode:`${n}v${n}`}));
+     setOnlineStatus('Аккаунт подтверждён. Ищем соперников…');
+    }
     return;
    }
 
@@ -1533,6 +1582,41 @@ function startOnlineSearch(n){
       const ax=Number(data.payload.ax),ay=Number(data.payload.ay);
       if(Number.isFinite(ax)&&Number.isFinite(ay))onlineMatch.inputs[data.playerIndex]={ax:Math.max(-1,Math.min(1,ax)),ay:Math.max(-1,Math.min(1,ay)),shoot:!!data.payload.shoot,receivedAt:performance.now()};
      }else if(data.playerIndex===onlineMatch.hostIndex&&!onlineMatch.host)onlineApplySnapshot(data.payload);
+   }
+   else if(data.type==='admin_players'){
+    const list=Array.isArray(data.players)?data.players:[];
+    $('adminPlayers').innerHTML=list.length?list.map(p=>'<div>• '+escapeHtml(p.nickname)+(p.inMatch?' · матч':p.queued?' · поиск':' · в меню')+'</div>').join(''):'Нет игроков в сети.';
+   }
+   else if(data.type==='admin_action_result'){
+    $('adminStatus').textContent=data.message||'Готово.';
+    if(data.ok) ws.send(JSON.stringify({type:'admin_action',action:{action:'list'}}));
+   }
+   else if(data.type==='admin_command'){
+    if(onlineMatch.active&&onlineMatch.host){
+     const a=data.command||{};
+     if(a.action==='force_win'||a.action==='force_loss'){
+      const blue=(onlineMatch.playerIndex<onlineMatch.teamSize);
+      const adminWins=a.action==='force_win';
+      const playerTeamWins=adminWins;
+      const blueWins=blue?playerTeamWins:!playerTeamWins;
+      scoreP=blueWins?WIN_SCORE:0;scoreAI=blueWins?0:WIN_SCORE;
+      updateScore();running=false;matchEnded=true;onlineMatch.ended=true;onlineSnapshot(true);showResult(false);
+     }else if(a.action==='speed'){
+      adminSpeedMultiplier=Math.max(.25,Math.min(3,Number(a.multiplier)||1));
+      $('adminStatus').textContent='Скорость матча: '+Math.round(adminSpeedMultiplier*100)+'%.';
+     }else if(a.action==='time'){
+      onlineMatch.adminTimeLeft=Math.max(0,Math.min(1800,(onlineMatch.adminTimeLeft||180)+Number(a.seconds||0)));
+      $('adminStatus').textContent='Осталось времени: '+Math.ceil(onlineMatch.adminTimeLeft)+' сек.';
+     }else if(a.action==='puck'){
+      puck.x=Math.max(PUCK_R+8,Math.min(W-PUCK_R-8,a.x));puck.y=Math.max(PUCK_R+8,Math.min(H-PUCK_R-8,a.y));
+      puck.vx=Math.max(-MAX_SPEED,Math.min(MAX_SPEED,a.vx));puck.vy=Math.max(-MAX_SPEED,Math.min(MAX_SPEED,a.vy));
+     }
+     onlineSnapshot(false);
+    }
+   }
+   else if(data.type==='admin_banned'){
+    $('adminStatus').textContent=data.message||'Тебе выдан бан.';
+    closeOnlineConnection(false);
    }
    else if(data.type==='player_left'){
     if(onlineMatch.active){onlineMatch.disconnected.add(Number(data.playerIndex));onlineMatch.inputs[data.playerIndex]={ax:0,ay:0,shoot:false,receivedAt:0};setOnlineStatus((data.nickname||'Игрок')+' отключился. Матч продолжается.');}
@@ -1582,6 +1666,18 @@ function startOnlineSearch(n){
   closeOnlineConnection(false);
  }
 }
+
+function adminSend(action){if(onlineSocket&&onlineSocket.readyState===WebSocket.OPEN)onlineSocket.send(JSON.stringify({type:'admin_action',action}));else $('adminStatus').textContent='Сначала открой онлайн-режим, чтобы подключиться к серверу.'}
+$('adminBan').onclick=()=>adminSend({action:'ban',nickname:$('adminTarget').value,reason:$('adminReason').value,duration:$('adminDuration').value,comment:$('adminComment').value});
+$('adminKick').onclick=()=>adminSend({action:'kick',nickname:$('adminTarget').value});
+$('adminRefresh').onclick=()=>adminSend({action:'list'});
+$('adminJoin').onclick=()=>{if(onlineSocket&&onlineSocket.readyState===WebSocket.OPEN){const mode=document.querySelector('[data-online-mode].active')?.dataset.onlineMode||'1';onlineSocket.send(JSON.stringify({type:'join',mode:mode+'v'+mode}));$('adminStatus').textContent='Вступаем в очередь…'}else $('adminStatus').textContent='Подключись через раздел Онлайн.'};
+$('adminWin').onclick=()=>adminSend({action:'force_win'});
+$('adminLoss').onclick=()=>adminSend({action:'force_loss'});
+$('adminApplyTime').onclick=()=>adminSend({action:'time',seconds:Number($('adminTime').value)});
+$('adminApplySpeed').onclick=()=>adminSend({action:'speed',multiplier:Number($('adminSpeed').value)});
+$('adminClose').onclick=()=>$('adminPanel').classList.add('hidden');
+
 // Кнопка назад из онлайн-режимов
 $('btnOnlineBack').onclick=()=>{
  closeOnlineConnection();
@@ -1765,7 +1861,7 @@ function scoreGoal(forPlayer){
  if(running)setTimeout(()=>{if(running&&!matchEnded){statusEl.textContent='До '+WIN_SCORE+' голов!';resetPuck(forPlayer?-1:1)}},1100);
 }
 function updatePuck(){
- puck.vx*=FRICTION;puck.vy*=FRICTION;const speed=Math.hypot(puck.vx,puck.vy);
+ puck.vx*=Math.pow(FRICTION,adminSpeedMultiplier);puck.vy*=Math.pow(FRICTION,adminSpeedMultiplier);const speed=Math.hypot(puck.vx,puck.vy);
  if(speed>MAX_SPEED){puck.vx=puck.vx/speed*MAX_SPEED;puck.vy=puck.vy/speed*MAX_SPEED}
  puck.x+=puck.vx;puck.y+=puck.vy;
  if(puck.y<PUCK_R+8){puck.y=PUCK_R+8;puck.vy*=-.9}if(puck.y>H-PUCK_R-8){puck.y=H-PUCK_R-8;puck.vy*=-.9}
