@@ -605,6 +605,48 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 .promo-panel h2{margin-bottom:12px;color:#fff;overflow-wrap:anywhere}.promo-price{font-size:1.45rem;font-weight:1000;color:#ffe28a;margin:12px 0}.promo-preview{font-size:clamp(2.2rem,9vw,3.4rem);margin:14px 0}.promo-note{color:#d5e6f4;font-size:.88rem;line-height:1.45;margin:12px 0 18px;overflow-wrap:anywhere}
 #shopScreen .shop-page,#shopScreen .shop-page-content,#shopScreen .shop-page *{min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px){.promo-layout{grid-template-columns:minmax(0,1fr)}.promo-options{grid-template-columns:repeat(2,minmax(0,1fr))}.promo-option{padding:11px 9px;font-size:.85rem}.promo-panel{padding:18px 12px}}
+
+/* Android APK: game rink fills the entire available landscape viewport. */
+@media (orientation:landscape) {
+  html, body { width:100%; height:100%; min-height:0; }
+}
+body.match-active {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+}
+body.match-active .rink-frame {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  min-height:0 !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+body.match-active #game {
+  position:absolute !important;
+  inset:0 !important;
+  display:block !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  max-width:none !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
 </style>
 </head>
 <body>
