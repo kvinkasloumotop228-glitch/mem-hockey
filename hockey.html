@@ -501,6 +501,17 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
 .control-size-row input{width:72px;max-width:18vw}
 #controlEditorBar button{padding:8px 10px!important;border-radius:10px!important}
 #performanceHud{position:fixed;z-index:70;top:8px;left:8px;padding:6px 9px;border-radius:8px;background:#071827cc;color:#b8ffcf;font:700 13px monospace;pointer-events:none;display:none}@media(max-width:520px){.settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-panel{padding:14px}.keybind-row{font-size:13px}}
+/* Full-screen settings and editors on phones */
+@media (max-width: 900px) and (pointer: coarse) {
+  #settingsScreen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;padding:0!important;overflow:hidden!important;align-items:stretch!important;justify-content:stretch!important}
+  #settingsScreen .settings-panel{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain}
+  #settingsScreen .settings-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  #settingsScreen .settings-tabs button,#settingsScreen .settings-action{min-height:44px!important}
+  #settingsScreen .settings-section{min-height:calc(100dvh - 210px)}
+  #settingsScreen .settings-footer{padding-bottom:env(safe-area-inset-bottom)}
+  #controlEditorBar{width:calc(100vw - 12px)!important;max-width:none!important;bottom:calc(6px + env(safe-area-inset-bottom))!important}
+  #performanceHud.editing{max-width:calc(100vw - 16px)!important}
+}
 </style>
 </head>
 <body>
