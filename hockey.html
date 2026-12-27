@@ -1490,7 +1490,7 @@ function showResult(paused=false){
    $('btnPauseSettings').style.display='block';
    stopGameMusic();if(menuPhonkOn)startMenuPhonk();syncMusicButton();return;
   }
-  if(onlineMatch.ended)return;
+  if(onlineMatch.ended&&onlineMatch.resultSent)return;
   document.body.classList.remove("match-active");running=false;matchEnded=true;onlineMatch.ended=true;stopGameMusic();resultScreen.classList.remove('hidden');
   const blue=onlineMatch.playerIndex<onlineMatch.teamSize;const a=blue?scoreP:scoreAI,b=blue?scoreAI:scoreP;
   $('resultScore').textContent=`${a} — ${b}`;$('btnContinue').style.display='none';$('btnEditControls').style.display='none';$('btnPauseSettings').style.display='none';
