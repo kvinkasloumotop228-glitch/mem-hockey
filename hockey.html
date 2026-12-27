@@ -604,6 +604,11 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
   <div style="width:min(320px,85vw);margin:15px auto;">
     <div style="font-weight:bold;margin-bottom:10px;">🎮 ВВЕДИ СВОЙ НИК</div>
 
+
+    <label for="countrySelect" style="display:block;font-weight:bold;margin:12px 0 6px;">🌍 ОТКУДА ТЫ?</label>
+    <select id="countrySelect" style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:2px solid #fff;font-size:16px;text-align:center;">
+      <option value="">Выбери свою страну</option>
+    </select>
     <input
       id="loginNickname"
       maxlength="16"
@@ -863,7 +868,8 @@ const ELO_LOSS = -100;
 let players = {};
 let currentName = safeStorage.get('hockey_last_name') || '';
 let currentToken = safeStorage.get('hockey_player_token') || '';
-let currentAccount = null; 
+let currentAccount = null;
+let currentCountry = safeStorage.get('hockey_country') || ''; 
 const isMobile=('ontouchstart'in window)||navigator.maxTouchPoints>0;
 if(isMobile){mobileControls.classList.add('show');desktopHint.style.display='none';}
 playerNameInput.value=currentName;
@@ -927,11 +933,11 @@ async function submitOnlineResult(delta){
  currentAccount=data.player;updateMyEloDisplay();await loadGlobalLeaderboard();return data.player;
 }
 
-async function registerAccount(nickname){
+async function registerAccount(nickname,country){
  const response=await fetch(SERVER_URL+'/api/register',{
   method:'POST',
   headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({nickname})
+  body:JSON.stringify({nickname,country})
  });
 
  const data=await response.json();
@@ -941,6 +947,8 @@ async function registerAccount(nickname){
  currentName=data.player.nickname;
  currentToken=data.token;
  currentAccount=data.player;
+ currentCountry=data.player.country||country;
+ safeStorage.set('hockey_country',currentCountry);
 
  safeStorage.set('hockey_last_name',currentName);
  safeStorage.set('hockey_player_token',currentToken);
@@ -970,6 +978,15 @@ async function loginAccount(nickname){
 
  currentName=data.player.nickname;
  currentAccount=data.player;
+ currentCountry=data.player.country||countrySelect.value||'';
+ if(!currentCountry)throw new Error('Выбери страну перед входом.');
+ if(!data.player.country){
+  const countryResponse=await fetch(SERVER_URL+'/api/country',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,country:currentCountry})});
+  const countryData=await countryResponse.json();if(!countryResponse.ok)throw new Error(countryData.error||'Не удалось сохранить страну.');
+  currentAccount=countryData.player;
+ }
+ countrySelect.value=currentCountry;
+ safeStorage.set('hockey_country',currentCountry);
 
  safeStorage.set('hockey_last_name',currentName);
  playerNameInput.value=currentName;
@@ -981,6 +998,18 @@ async function loginAccount(nickname){
 
 // Кнопки регистрации и входа
 const loginNicknameInput = document.getElementById('loginNickname');
+const countrySelect = document.getElementById('countrySelect');
+const COUNTRY_CODES = ["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","YE","YT","ZA","ZM","ZW"];
+const countryNames = new Intl.DisplayNames(['ru'], {type:'region'});
+function countryFlag(code){
+ if(!/^[A-Z]{2}$/.test(String(code||'')))return '🌍';
+ return String.fromCodePoint(...String(code).toUpperCase().split('').map(c=>127397+c.charCodeAt(0)));
+}
+function countryLabel(code){return countryFlag(code)+' '+countryNames.of(code);}
+COUNTRY_CODES.sort((a,b)=>countryNames.of(a).localeCompare(countryNames.of(b),'ru')).forEach(code=>{
+ const option=document.createElement('option');option.value=code;option.textContent=countryLabel(code);countrySelect.appendChild(option);
+});
+if(currentCountry)countrySelect.value=currentCountry;
 const accountStatus = document.getElementById('accountStatus');
 const btnRegister = document.getElementById('btnRegister');
 const btnLogin = document.getElementById('btnLogin');
@@ -997,6 +1026,8 @@ btnRegister.addEventListener('click', async () => {
 
   const nickname = loginNicknameInput.value.trim();
 
+  const country=countrySelect.value;
+  if(!country){setAccountStatus('Сначала выбери свою страну.');countrySelect.focus();return;}
   if (nickname.length < 2) {
     setAccountStatus('Ник должен содержать минимум 2 символа.');
     return;
@@ -1007,7 +1038,7 @@ btnRegister.addEventListener('click', async () => {
   setAccountStatus('Создаём аккаунт...');
 
   try {
-    await registerAccount(nickname);
+    await registerAccount(nickname,country);
     loginNicknameInput.value = currentName;
     btnEnter.disabled = false;
     btnEnter.style.opacity = '1';
@@ -1496,7 +1527,9 @@ function startOnlineMatch(data){
   x:i<onlineMatch.teamSize?180:W-180,
   y:H*((i%onlineMatch.teamSize+1)/(onlineMatch.teamSize+1)),vx:0,vy:0,
   color:colors[i%colors.length],accent:'#fff',faceIndex:i===data.playerIndex?selectedSkin.faceIndex:2,
-  teamSide:i<onlineMatch.teamSize?-1:1
+  teamSide:i<onlineMatch.teamSize?-1:1,
+  nickname:(data.roster?.[i]?.nickname)||('Игрок '+(i+1)),
+  country:(data.roster?.[i]?.country)||''
  }));
  Object.assign(player,onlineMatch.players[data.playerIndex]);
  onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==data.playerIndex);
@@ -1766,10 +1799,10 @@ function startMatch(){
  setControlEditMode(false);
  if(!Number.isFinite(selectedBotMode)||selectedBotMode<1||selectedBotMode>3)selectedBotMode=1;
  matchStartedAt=Date.now();playedTimeLastAt=matchStartedAt;localBotTimeLeft=180;localBotClockAt=performance.now();document.body.classList.add("match-active");
- scoreP=scoreAI=0;matchEnded=false;updateScore();Object.assign(player,{x:180,y:H/2,vx:0,vy:0,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex});
- activeBotCount=selectedBotMode||1;botShootCooldown=0;teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b'});
+ scoreP=scoreAI=0;matchEnded=false;updateScore();Object.assign(player,{x:180,y:H/2,vx:0,vy:0,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex,nickname:currentName,country:currentCountry});
+ activeBotCount=selectedBotMode||1;botShootCooldown=0;teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b',nickname:'Бот',country:'BOT'});
  const botColors=['#27ae60','#f39c12','#9b59b6','#e67e22'];
- for(let i=1;i<activeBotCount;i++){teammateBots.push({x:W*.28,y:H*(i/(activeBotCount)),vx:0,vy:0,color:botColors[(i-1)%botColors.length],teamSide:-1}) ;opponentBots.push({x:W*.72,y:H*(i/(activeBotCount)),vx:0,vy:0,color:botColors[(i+1)%botColors.length],teamSide:1});}
+ for(let i=1;i<activeBotCount;i++){teammateBots.push({x:W*.28,y:H*(i/(activeBotCount)),vx:0,vy:0,color:botColors[(i-1)%botColors.length],teamSide:-1,nickname:'Бот '+(i+1),country:'BOT'}) ;opponentBots.push({x:W*.72,y:H*(i/(activeBotCount)),vx:0,vy:0,color:botColors[(i+1)%botColors.length],teamSide:1,nickname:'Бот '+(i+1),country:'BOT'});}
  running=true;statusEl.textContent='До '+WIN_SCORE+' голов!';playerHud.textContent=currentName+' · Elo '+getElo(currentName);resetPuck(Math.random()>.5?1:-1);
  stopMenuPhonk();if(gameMusicOn)startGameMusic();syncMusicButton();
 }
@@ -1999,6 +2032,13 @@ function drawPlayer(p,isPlayer){
  ctx.strokeStyle=p.accent||'#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,r+1,0,Math.PI*2);ctx.stroke();
  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-r*.22,-r*.22,r*.72,Math.PI*1.12,Math.PI*1.62);ctx.stroke();
  ctx.restore();
+ const label=String(p.nickname||(isPlayer?currentName:'Игрок')).slice(0,22);
+ const country=p.country||'';
+ const countryText=country==='BOT'?'🤖':(country?countryFlag(country):'🌍');
+ ctx.save();ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ const text=label+' '+countryText,tw=ctx.measureText(text).width;
+ ctx.fillStyle='rgba(0,0,0,.68)';ctx.beginPath();ctx.roundRect(p.x-tw/2-6,p.y-r-24,tw+12,19,6);ctx.fill();
+ ctx.fillStyle='#fff';ctx.fillText(text,p.x,p.y-r-14);ctx.restore();
 }
 function drawPuck(){
  ctx.save();ctx.fillStyle='rgba(0,0,0,.24)';ctx.beginPath();ctx.ellipse(puck.x+3,puck.y+6,PUCK_R+2,PUCK_R*.55,0,0,Math.PI*2);ctx.fill();
