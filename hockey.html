@@ -1475,7 +1475,7 @@ document.querySelectorAll('#shopScreen .shop-tab').forEach(tab=>tab.addEventList
 const promoDetails=$('promoDetails');
 const promoDescriptions={
  rgb:`<div class="promo-panel"><div style="font-size:2rem">🌈 🎁</div><h2>ПЕРЕЛИВАЮЩИЙСЯ RGB-НИК</h2><div class="promo-preview"><span class="rgb-nick">Admin</span></div><div class="promo-price">45 ₽</div><p class="promo-note">Твой ник будет переливаться всеми цветами радуги прямо в игре. Для оформления заказа свяжись с администрацией игры.</p></div>`,
- admin:`<div class="promo-panel"><div style="font-size:2rem">🛡️ ⚙️</div><h2>АДМИН ПАНЕЛЬ</h2><div class="promo-note">Дополнительная панель с информацией и игровыми настройками. В этой версии игрок сможет только просматривать доступные сведения: функции БАНА и КИКА отсутствуют. Заблокировать или выгнать других игроков через неё нельзя.</div><div class="promo-price">Без бана и кика</div></div>`
+ admin:`<div class="promo-panel"><div style="font-size:2rem">🛡️ ⚙️</div><h2>АДМИН ПАНЕЛЬ</h2><div class="promo-note">Админ-панель, как у владельца игры: просмотр списка игроков онлайн и управление матчем. Можно менять время и скорость игры, управлять шайбой, а также назначать победу или поражение в раунде.</div></div>`
 };
 document.querySelectorAll('#shopScreen .promo-option').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('#shopScreen .promo-option').forEach(item=>item.classList.toggle('active',item===button));
