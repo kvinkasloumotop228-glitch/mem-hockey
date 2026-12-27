@@ -198,6 +198,7 @@ async function recordPlayerActivity(nickname, seconds = 0, eloDelta = 0) {
 function publicPlayer(player) {
   return {
     nickname: player.nickname,
+    country: player.country || "",
     elo: player.elo,
     games: player.games,
     wins: player.wins,
@@ -224,6 +225,8 @@ app.get("/health", (req, res) => {
 app.post("/api/register", async (req, res) => {
   try {
     const nickname = normalizeName(req.body?.nickname);
+    const country = String(req.body?.country || "").trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(country)) return res.status(400).json({ error: "Сначала выбери страну." });
 
     if (nicknameKey(nickname) === ADMIN_NICKNAME) return res.status(403).json({ error: "Этот ник зарезервирован." });
     if (!/^[\p{L}\p{N}_ -]{2,16}$/u.test(nickname)) {
@@ -240,13 +243,14 @@ app.post("/api/register", async (req, res) => {
         nickname,
         nickname_key: nicknameKey(nickname),
         auth_token_hash: hashToken(token),
+        country,
         elo: 1000,
         games: 0,
         wins: 0,
         losses: 0,
         coins: 0
       })
-      .select("nickname, elo, games, wins, losses, coins")
+      .select("nickname, country, elo, games, wins, losses, coins")
       .single();
 
     if (error) {
@@ -290,7 +294,7 @@ app.post("/api/login", async (req, res) => {
 
     const { data, error } = await supabase
       .from("hockey_players")
-      .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses, coins")
+      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins")
       .eq("nickname_key", nicknameKey(nickname))
       .maybeSingle();
 
@@ -320,6 +324,25 @@ app.post("/api/login", async (req, res) => {
     return res.status(500).json({
       error: "Ошибка входа"
     });
+  }
+});
+
+// Сохранение выбранной страны в профиле игрока.
+app.post("/api/country", async (req, res) => {
+  try {
+    const nickname = normalizeName(req.body?.nickname);
+    const token = String(req.body?.token || "");
+    const country = String(req.body?.country || "").trim().toUpperCase();
+    if (!/^[a-f0-9]{64}$/i.test(token) || !/^[A-Z]{2}$/.test(country)) return res.status(400).json({ error: "Выбери страну для профиля." });
+    const { data: player, error: findError } = await supabase.from("hockey_players").select("auth_token_hash").eq("nickname_key", nicknameKey(nickname)).maybeSingle();
+    if (findError) throw findError;
+    if (!player || player.auth_token_hash !== hashToken(token)) return res.status(401).json({ error: "Не удалось подтвердить аккаунт" });
+    const { data, error } = await supabase.from("hockey_players").update({ country }).eq("nickname_key", nicknameKey(nickname)).select("nickname, country, elo, games, wins, losses, coins").single();
+    if (error) throw error;
+    return res.json({ ok: true, player: publicPlayer(data) });
+  } catch (error) {
+    console.error("Country update error:", error);
+    return res.status(500).json({ error: "Не удалось сохранить страну" });
   }
 });
 
@@ -366,7 +389,7 @@ app.post("/api/online-result", async (req, res) => {
     }
     const { data: player, error: findError } = await supabase
       .from("hockey_players")
-      .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses")
+      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses")
       .eq("nickname_key", nicknameKey(nickname))
       .maybeSingle();
     if (findError) throw findError;
@@ -660,6 +683,7 @@ async function joinQueue(ws, mode) {
       opponents: players
         .filter(other => other !== player)
         .map(other => other.player.nickname),
+      roster: players.map(other => publicPlayer(other.player)),
       team: index < needed / 2 ? "blue" : "red"
     });
   });
