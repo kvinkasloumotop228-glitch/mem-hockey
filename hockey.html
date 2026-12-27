@@ -2063,7 +2063,7 @@ function drawPlayer(p,isPlayer){
  const tw=labelWidth+countryWidth, left=p.x-tw/2;
  ctx.fillStyle='rgba(0,0,0,.68)';ctx.beginPath();ctx.roundRect(left-6,p.y-r-24,tw+12,19,6);ctx.fill();
  if(isRgbAdmin){
-  const phase=(performance.now()/7)%(Math.max(1,labelWidth));
+  const phase=(performance.now()/22)%(Math.max(1,labelWidth));
   const grad=ctx.createLinearGradient(left+phase,p.y-r-14,left+phase+labelWidth,p.y-r-14);
   grad.addColorStop(0,'#ff3030');grad.addColorStop(.17,'#ffad28');grad.addColorStop(.34,'#f5ef35');grad.addColorStop(.51,'#36e66b');grad.addColorStop(.68,'#28d9ef');grad.addColorStop(.84,'#477bff');grad.addColorStop(1,'#c04cff');
   ctx.fillStyle=grad;ctx.shadowColor='#a76cff';ctx.shadowBlur=9;
