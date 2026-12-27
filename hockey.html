@@ -1853,6 +1853,11 @@ window.addEventListener('keydown',e=>{
  keys[e.code]=true;if(e.code===keyBinds.shoot){e.preventDefault();if(running&&!(onlineMatch.active&&!onlineMatch.host))tryShoot()}if(e.code===keyBinds.pause&&running&&!onlineMatch.ended)showResult(true)
 });
 window.addEventListener('keyup',e=>{keys[e.code]=false});
+// Сбрасываем зажатые клавиши, если окно потеряло фокус: предотвращает самопроизвольное движение.
+function clearPressedKeys(){for(const code of Object.keys(keys))keys[code]=false;}
+window.addEventListener('blur',clearPressedKeys);
+window.addEventListener('pagehide',clearPressedKeys);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPressedKeys()});
 let settingsReturnTo='menu';
 function applySettingsContext(){
  const inGame=settingsReturnTo==='pause';
