@@ -1403,7 +1403,7 @@ function startOnlineSearch(n){
      const iAmBlue=onlineMatch.playerIndex<onlineMatch.teamSize;
      const iWon=(iAmBlue?'blue':'red')===data.winnerTeam;
      onlineMatch.forfeit=true;
-     scoreP=iWon?1:0;scoreAI=iWon?0:1;
+     scoreP=data.winnerTeam==='blue'?1:0;scoreAI=data.winnerTeam==='red'?1:0;
      updateScore();
      setOnlineStatus(iWon?'Соперник вышел. Техническая победа!':'Твоя команда покинула матч. Техническое поражение.');
      showResult(false);
