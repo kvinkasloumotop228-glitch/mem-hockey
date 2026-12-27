@@ -1571,8 +1571,8 @@ function startOnlineMatch(data){
  onlineMatch.shootWasDown={};onlineMatch.inputs={};
  const colors=['#4da3ff','#ff6b6b','#36b878','#f0a33a','#9b70d6','#e36a9b'];
  onlineMatch.players=Array.from({length:count},(_,i)=>({
-  x:i<onlineMatch.teamSize?180:W-180,
-  y:H*((i%onlineMatch.teamSize+1)/(onlineMatch.teamSize+1)),vx:0,vy:0,
+  x:i<onlineMatch.teamSize?Math.max(PLAYER_R+18,Math.min(W/2-PLAYER_R-24,180)):Math.min(W-PLAYER_R-18,Math.max(W/2+PLAYER_R+24,W-180)),
+  y:spawnY(i%onlineMatch.teamSize,onlineMatch.teamSize),vx:0,vy:0,
   color:colors[i%colors.length],accent:'#fff',faceIndex:i===data.playerIndex?selectedSkin.faceIndex:2,
   teamSide:i<onlineMatch.teamSize?-1:1,
   nickname:(data.roster?.[i]?.nickname)||('Игрок '+(i+1)),
@@ -1843,14 +1843,27 @@ let countdownUntil=0;
 function startCountdown(){countdownUntil=performance.now()+3000;}
 function getCountdownValue(){return Math.max(0,Math.ceil((countdownUntil-performance.now())/1000));}
 function resetPuck(dir){puck.x=W/2;puck.y=H/2;if(!dir){puck.vx=puck.vy=0}else{puck.vx=dir*(3.6+Math.random()*1.6);puck.vy=(Math.random()-.5)*4.2}}
+function spawnY(index,total){
+ const fraction=(index+1)/(total+1);
+ return Math.max(PLAYER_R+18,Math.min(H-PLAYER_R-18,H*fraction));
+}
 function resetPlayersToSpawn(){
  if(onlineMatch.active){
-  if(onlineMatch.host){onlineMatch.players.forEach((p,i)=>{p.x=i<onlineMatch.teamSize?180:W-180;p.y=H*((i%onlineMatch.teamSize+1)/(onlineMatch.teamSize+1));p.vx=0;p.vy=0});Object.assign(player,onlineMatch.players[onlineMatch.playerIndex]);onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==onlineMatch.playerIndex)}
+  if(onlineMatch.host){
+   onlineMatch.players.forEach((p,i)=>{
+    const side=i<onlineMatch.teamSize?0:1;
+    const slot=i%onlineMatch.teamSize;
+    p.x=side===0?Math.max(PLAYER_R+18,Math.min(W/2-PLAYER_R-24,180)):Math.min(W-PLAYER_R-18,Math.max(W/2+PLAYER_R+24,W-180));
+    p.y=spawnY(slot,onlineMatch.teamSize);p.vx=0;p.vy=0;
+   });
+   Object.assign(player,onlineMatch.players[onlineMatch.playerIndex]);
+   onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==onlineMatch.playerIndex);
+  }
  }else{
-  Object.assign(player,{x:180,y:H/2,vx:0,vy:0});
-  Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0});
-  teammateBots.forEach((b,i)=>{b.x=W*.28;b.y=H*((i+1)/activeBotCount);b.vx=0;b.vy=0});
-  opponentBots.forEach((b,i)=>{b.x=W*.72;b.y=H*((i+1)/activeBotCount);b.vx=0;b.vy=0});
+  Object.assign(player,{x:Math.max(PLAYER_R+18,Math.min(W/2-PLAYER_R-24,180)),y:H/2,vx:0,vy:0});
+  Object.assign(ai,{x:Math.min(W-PLAYER_R-18,Math.max(W/2+PLAYER_R+24,W-180)),y:H/2,vx:0,vy:0});
+  teammateBots.forEach((b,i)=>{b.x=Math.max(PLAYER_R+18,Math.min(W/2-PLAYER_R-24,W*.28));b.y=spawnY(i,teammateBots.length+1);b.vx=0;b.vy=0});
+  opponentBots.forEach((b,i)=>{b.x=Math.min(W-PLAYER_R-18,Math.max(W/2+PLAYER_R+24,W*.72));b.y=spawnY(i,opponentBots.length);b.vx=0;b.vy=0});
  }
 }
 function startMatch(){
@@ -1862,7 +1875,7 @@ function startMatch(){
  scoreP=scoreAI=0;matchEnded=false;updateScore();Object.assign(player,{x:180,y:H/2,vx:0,vy:0,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex,nickname:currentName,country:currentCountry});
  activeBotCount=selectedBotMode||1;botShootCooldown=0;teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b',nickname:'Бот',country:'BOT'});
  const botColors=['#27ae60','#f39c12','#9b59b6','#e67e22'];
- for(let i=1;i<activeBotCount;i++){teammateBots.push({x:W*.28,y:H*(i/(activeBotCount)),vx:0,vy:0,color:botColors[(i-1)%botColors.length],teamSide:-1,nickname:'Бот '+(i+1),country:'BOT'}) ;opponentBots.push({x:W*.72,y:H*(i/(activeBotCount)),vx:0,vy:0,color:botColors[(i+1)%botColors.length],teamSide:1,nickname:'Бот '+(i+1),country:'BOT'});}
+ for(let i=1;i<activeBotCount;i++){teammateBots.push({x:Math.max(PLAYER_R+18,Math.min(W/2-PLAYER_R-24,W*.28)),y:spawnY(i-1,Math.max(1,activeBotCount-1)),vx:0,vy:0,color:botColors[(i-1)%botColors.length],teamSide:-1,nickname:'Бот '+(i+1),country:'BOT'}) ;opponentBots.push({x:Math.min(W-PLAYER_R-18,Math.max(W/2+PLAYER_R+24,W*.72)),y:spawnY(i-1,Math.max(1,activeBotCount-1)),vx:0,vy:0,color:botColors[(i+1)%botColors.length],teamSide:1,nickname:'Бот '+(i+1),country:'BOT'});}
  running=true;statusEl.textContent='До '+WIN_SCORE+' голов!';playerHud.textContent=currentName+' · Elo '+getElo(currentName);resetPuck(0);startCountdown();
  stopMenuPhonk();if(gameMusicOn)startGameMusic();syncMusicButton();
 }
