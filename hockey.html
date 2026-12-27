@@ -512,6 +512,40 @@ body:not(.match-active) #performanceHud:not(.editing){display:none!important}
   #controlEditorBar{width:calc(100vw - 12px)!important;max-width:none!important;bottom:calc(6px + env(safe-area-inset-bottom))!important}
   #performanceHud.editing{max-width:calc(100vw - 16px)!important}
 }
+
+/* Мобильное главное меню: отдельные блоки вместо тесной двухколоночной сетки. */
+@media (max-width: 900px) {
+  #menuScreen { overflow-y:auto !important; align-items:stretch !important; }
+  #menuScreen .menu-box.festive-box {
+    display:flex !important; flex-direction:column !important;
+    align-items:stretch !important; justify-content:flex-start !important;
+    width:100% !important; min-height:100dvh !important; height:auto !important;
+    max-height:none !important; gap:16px !important;
+    padding:clamp(18px,3vh,28px) 16px calc(24px + env(safe-area-inset-bottom)) !important;
+    overflow:visible !important;
+  }
+  #menuScreen .garland { margin:0 !important; text-align:center !important; }
+  #menuScreen h2 { margin:0 !important; text-align:center !important; font-size:clamp(25px,5vw,34px) !important; }
+  #menuScreen > .menu-box > .subtitle { margin:0 !important; text-align:center !important; }
+  #menuScreen .menu-stats { width:100% !important; max-width:520px !important; margin:0 auto !important; justify-content:center !important; gap:12px !important; }
+  #menuScreen .menu-settings-column { width:100% !important; max-width:520px !important; margin:0 auto !important; gap:10px !important; }
+  #menuScreen .menu-settings-column .menu-section { margin:0 !important; }
+  #menuScreen .menu-settings-column .mellstroy-photo-block { display:none !important; }
+  #menuScreen .menu-showcase-column { width:100% !important; max-width:620px !important; margin:0 auto !important; }
+  #menuScreen .showcase-heading { text-align:center !important; margin:0 0 12px !important; }
+  #menuScreen .showcase-grid { width:100% !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+  #menuScreen .showcase-card { min-width:0 !important; min-height:104px !important; padding:12px 8px !important; border-radius:15px !important; }
+  #menuScreen .showcase-play { grid-column:1/-1 !important; min-height:116px !important; }
+  #menuScreen .showcase-telegram { grid-column:1/-1 !important; }
+  #menuScreen .showcase-music-toggle { width:100% !important; max-width:520px !important; margin:0 auto !important; }
+  #menuScreen .note { margin:0 auto !important; text-align:center !important; }
+}
+@media (max-width: 600px) and (orientation: landscape) {
+  #menuScreen .menu-box.festive-box { gap:12px !important; padding:14px 12px 20px !important; }
+  #menuScreen .showcase-card { min-height:82px !important; }
+  #menuScreen .showcase-play { min-height:92px !important; }
+}
+
 </style>
 </head>
 <body>
@@ -1793,8 +1827,17 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{keys[e.code]=false});
 let settingsReturnTo='menu';
-$('btnSettings').onclick=()=>{settingsReturnTo='menu';$('menuScreen').classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
-$('btnPauseSettings').onclick=()=>{settingsReturnTo='pause';resultScreen.classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
+function applySettingsContext(){
+ const inGame=settingsReturnTo==='pause';
+ const controlsTab=document.querySelector('[data-settings-tab="controls"]');
+ const controlsSection=document.querySelector('[data-settings-section="controls"]');
+ if(controlsTab)controlsTab.style.display=inGame?'':'none';
+ if(controlsSection)controlsSection.style.display=inGame?'':'none';
+ if(!inGame){const first=document.querySelector('[data-settings-tab="keyboard"]');if(first)first.click();}
+ else{const first=document.querySelector('[data-settings-tab="controls"]');if(first)first.click();}
+}
+$('btnSettings').onclick=()=>{settingsReturnTo='menu';applySettingsContext();$('menuScreen').classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
+$('btnPauseSettings').onclick=()=>{settingsReturnTo='pause';applySettingsContext();resultScreen.classList.add('hidden');$('settingsScreen').classList.remove('hidden')};
 $('settingsBack').onclick=()=>{$('settingsScreen').classList.add('hidden');if(settingsReturnTo==='pause')resultScreen.classList.remove('hidden');else $('menuScreen').classList.remove('hidden')};
 document.querySelectorAll('[data-settings-tab]').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('[data-settings-tab]').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('[data-settings-section]').forEach(sec=>sec.classList.toggle('active',sec.dataset.settingsSection===btn.dataset.settingsTab))});
 $('settingsEditControls').onclick=()=>{$('settingsScreen').classList.add('hidden');openControlEditor('settings')};
