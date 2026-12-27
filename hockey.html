@@ -975,7 +975,7 @@ async function registerAccount(nickname,country){
 
  playerNameInput.value=currentName;
  updateMyEloDisplay();
- await syncServerEconomy();
+ void syncServerEconomy();
 
  return data.player;
 }
@@ -1011,7 +1011,7 @@ async function loginAccount(nickname){
  safeStorage.set('hockey_last_name',currentName);
  playerNameInput.value=currentName;
  updateMyEloDisplay();
- await syncServerEconomy();
+ void syncServerEconomy();
 
  return data.player;
 }
