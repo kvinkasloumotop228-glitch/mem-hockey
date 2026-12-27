@@ -148,7 +148,7 @@ async function handleAdminAction(ws, action) {
     if(action.action==="time" && (!Number.isFinite(action.seconds)||action.seconds < -600||action.seconds>600)) return;
     if(action.action==="speed" && (!Number.isFinite(action.multiplier)||action.multiplier<0.25||action.multiplier>3)) return;
     if(action.action==="puck" && !["x","y","vx","vy"].every(k=>Number.isFinite(action[k]))) return;
-    const command={...action,by:ws.player.nickname};
+    const command={...action,by:ws.player.nickname,adminPlayerIndex:room.players.indexOf(ws)};
     for(let i=0;i<room.players.length;i++) if(!room.disconnected.has(i)) send(room.players[i],{type:"admin_command",command});
     send(ws,{type:"admin_action_result",ok:true,message:"Команда отправлена в матч."});
     return;
