@@ -1493,25 +1493,28 @@ $('musicBtn').addEventListener('click',()=>{
  audio.addEventListener('error',()=>console.error('Ошибка загрузки музыки:',audio.currentSrc,audio.error?.code));
 });
 
-$('btnEnter').addEventListener('click',()=>{
- if(!currentAccount || !currentToken){
-  setAccountStatus('Сначала создай аккаунт или войди!');
-  return;
+$('btnEnter').onclick=()=>{
+ try{
+  setAccountStatus('Открываем игру…');
+  if(!currentAccount || !currentToken){
+   setAccountStatus('Сначала создай аккаунт или войди в аккаунт.');
+   return;
+  }
+  resumeAudio();
+  playerNameInput.value=currentName;
+  loadingScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+  loadGlobalLeaderboard();
+  startMenuPhonk();
+  updateCoins();
+  renderShop();
+  syncMusicButton();
+  void loadAdvent();
+ }catch(error){
+  console.error('Не удалось открыть главное меню:',error);
+  setAccountStatus('Ошибка открытия игры: '+(error?.message||'неизвестная ошибка'));
  }
-
- resumeAudio();
-
- playerNameInput.value=currentName;
- loadingScreen.classList.add('hidden');
- menuScreen.classList.remove('hidden');
-
- loadGlobalLeaderboard();
-
- startMenuPhonk();
- updateCoins();
- renderShop();
- syncMusicButton();
-});
+};
 $('btnOpenShop').onclick=()=>{menuScreen.classList.add('hidden');shopScreen.classList.remove('hidden');renderShop();renderMusicShop();$('shopCarousel').scrollLeft=0;setShopTab('skinsPage',false)};
 // Назад из магазина скинов в меню
 $('btnShopBack').onclick=()=>{
