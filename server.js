@@ -203,7 +203,8 @@ function publicPlayer(player) {
     games: player.games,
     wins: player.wins,
     losses: player.losses,
-    coins: Number(player.coins || 0)
+    coins: Number(player.coins || 0),
+    adventRainbow: !!player.advent_rainbow
   };
 }
 
@@ -250,7 +251,7 @@ app.post("/api/register", async (req, res) => {
         losses: 0,
         coins: 0
       })
-      .select("nickname, country, elo, games, wins, losses, coins")
+      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow")
       .single();
 
     if (error) {
@@ -294,7 +295,7 @@ app.post("/api/login", async (req, res) => {
 
     const { data, error } = await supabase
       .from("hockey_players")
-      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins")
+      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins, advent_rainbow")
       .eq("nickname_key", nicknameKey(nickname))
       .maybeSingle();
 
@@ -546,7 +547,7 @@ async function authenticateSocket(ws, nickname, token) {
 
   const { data, error } = await supabase
     .from("hockey_players")
-    .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses")
+    .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses, advent_rainbow")
     .eq("nickname_key", nicknameKey(nickname))
     .maybeSingle();
 
