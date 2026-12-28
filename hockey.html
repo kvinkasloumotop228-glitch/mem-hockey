@@ -647,6 +647,25 @@ body.match-active #game {
   border-radius:0 !important;
   box-shadow:none !important;
 }
+/* Festive 30-day advent calendar */
+.advent-content{max-width:1000px;margin:0 auto;text-align:center;color:#fff}
+.advent-garland{font-size:clamp(22px,4vw,38px);padding:8px;text-shadow:0 0 14px #7deaff}
+.advent-progress{max-width:760px;margin:14px auto;padding:14px;border:1px solid #ffe08a88;border-radius:18px;background:linear-gradient(135deg,#173d50,#321b45);box-shadow:0 0 22px #68dfff22}
+.advent-progress>div:first-child{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.advent-progress-track{height:13px;border-radius:20px;background:#ffffff24;overflow:hidden}
+.advent-progress-track i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#23c9e8,#65e6a2,#ffe36c,#ff6e9a);transition:width .35s}
+.advent-calendar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;max-width:900px;margin:16px auto}
+.advent-day{min-height:78px;border:1px solid #b9e8ff66;border-radius:13px;background:linear-gradient(145deg,#173c61,#244b66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:900;box-shadow:inset 0 0 14px #ffffff0c}
+.advent-day strong{font-size:1.15rem}.advent-day small{font-size:.7rem;color:#d7efff}
+.advent-day.claimed{background:linear-gradient(145deg,#155b45,#217d5c);border-color:#73f0b0}
+.advent-day.today{border:2px solid #ffe36c;box-shadow:0 0 16px #ffe36c66}
+.advent-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px auto;max-width:760px}
+.advent-actions .menu-btn{flex:1;min-width:220px}
+.advent-result{min-height:56px;max-width:760px;margin:10px auto;padding:14px;border:1px solid #ffe08a66;border-radius:14px;background:#111c35;color:#fff;font-weight:900}
+.advent-final{max-width:760px;margin:12px auto;padding:14px;border:1px solid #9c79ff;border-radius:14px;background:linear-gradient(110deg,#311b58,#153f58);color:#fff;font-weight:900}
+.advent-final.unlocked{background:linear-gradient(90deg,#e84a6a,#e8a83c,#54bb72,#38b9e6,#9564e8);color:#fff;box-shadow:0 0 24px #b68cff99}
+.advent-odds{max-width:760px;margin:10px auto;color:#d5e8f6;font-size:.85rem;line-height:1.5}
+@media(max-width:520px){.advent-calendar{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.advent-day{min-height:65px}.advent-day strong{font-size:1rem}.advent-day small{font-size:.62rem}.advent-actions .menu-btn{min-width:100%}}
 </style>
 </head>
 <body>
@@ -780,7 +799,7 @@ body.match-active #game {
 <div class="overlay hidden festive-bg" id="shopScreen">
  <div class="shop-fullscreen">
   <div class="shop-topbar">
-   <div class="shop-tabs"><button type="button" class="shop-tab active" data-shop-target="skinsPage">🎁 СКИНЫ</button><button type="button" class="shop-tab" data-shop-target="coinsPage">🪙 МОНЕТЫ</button><button type="button" class="shop-tab" data-shop-target="musicPage">🎵 МУЗЫКА</button><button type="button" class="shop-tab" data-shop-target="promosPage">🎁 АКЦИИ</button></div>
+   <div class="shop-tabs"><button type="button" class="shop-tab active" data-shop-target="skinsPage">🎁 СКИНЫ</button><button type="button" class="shop-tab" data-shop-target="coinsPage">🪙 МОНЕТЫ</button><button type="button" class="shop-tab" data-shop-target="musicPage">🎵 МУЗЫКА</button><button type="button" class="shop-tab" data-shop-target="promosPage">🎁 АКЦИИ</button><button type="button" class="shop-tab" data-shop-target="adventPage">🎄 АДВЕНТ</button></div>
    <div class="shop-top-actions"><span class="coin-balance" id="coinBalance">🪙 0</span><button class="menu-btn secondary" id="btnShopBack">← НАЗАД</button></div>
   </div>
   <div class="shop-carousel" id="shopCarousel">
@@ -826,6 +845,17 @@ body.match-active #game {
      </div>
     </div>
     <div class="music-coming"><strong>✨ СКОРО НОВЫЕ АКЦИИ</strong><span>Здесь будут появляться все новые специальные предложения и бонусы.</span></div>
+   </div></section>
+   <section class="shop-page" id="adventPage"><div class="shop-page-content advent-content">
+    <div class="advent-garland">🎄 ✨ ❄️ 🎁 ❄️ ✨ 🎄</div>
+    <h2>🎅 НОВОГОДНИЙ АДВЕНТ</h2>
+    <div class="subtitle">30 дней подарков! Забирай 100 монет каждый день и открывай праздничную коробку.</div>
+    <div class="advent-progress"><div><strong id="adventProgressText">0 / 30 дней</strong><span id="adventGiftCount">🎁 Подарков: 0</span></div><div class="advent-progress-track"><i id="adventProgressBar"></i></div></div>
+    <div class="advent-calendar" id="adventCalendar"></div>
+    <div class="advent-actions"><button class="menu-btn" id="btnAdventClaim">🎁 ЗАБРАТЬ 100 МОНЕТ + ПОДАРОК</button><button class="menu-btn secondary" id="btnAdventOpen" disabled>🎄 ОТКРЫТЬ ПОДАРОК</button></div>
+    <div class="advent-result" id="adventResult">Каждый день тебя ждёт новая награда!</div>
+    <div class="advent-final" id="adventFinal">🌈 После 30 полученных наград ты навсегда откроешь радужный ник!</div>
+    <div class="advent-odds">Шансы подарка: обычный — 60% · редкий — 25% · суперредкий — 10% · мифический — 4% · легендарный — 1%.</div>
    </div></section>
   </div>
  </div>
@@ -1525,6 +1555,52 @@ document.querySelectorAll('#shopScreen .promo-option').forEach(button=>button.ad
  document.querySelectorAll('#shopScreen .promo-option').forEach(item=>item.classList.toggle('active',item===button));
  if(promoDetails)promoDetails.innerHTML=promoDescriptions[button.dataset.promo]||'';
 }));
+let adventState={day_count:0,gifts_available:0,rainbow_unlocked:false,coins:0,last_claim_date:null};
+let hasAdventRainbow=false;
+function renderAdvent(){
+ const count=Math.max(0,Math.min(30,Number(adventState.day_count)||0));
+ $('adventProgressText').textContent=count+' / 30 дней';
+ $('adventGiftCount').textContent='🎁 Подарков: '+(Number(adventState.gifts_available)||0);
+ $('adventProgressBar').style.width=(count/30*100)+'%';
+ $('adventCalendar').innerHTML=Array.from({length:30},(_,i)=>{
+  const day=i+1,claimed=day<=count,today=day===count+1&&!adventState.last_claim_date;
+  return '<div class="advent-day '+(claimed?'claimed ':'')+(today?'today':'')+'"><strong>'+(claimed?'✓':day)+'</strong><span>'+(claimed?'🎁 Получено':'🎄')+'</span><small>'+(claimed?'Забрано':'День '+day)+'</small></div>';
+ }).join('');
+ $('btnAdventClaim').disabled=count>=30||adventState.last_claim_date===new Date().toISOString().slice(0,10);
+ $('btnAdventClaim').textContent=count>=30?'🏆 ВСЕ 30 ДНЕЙ ПРОЙДЕНЫ':adventState.last_claim_date===new Date().toISOString().slice(0,10)?'✓ СЕГОДНЯ УЖЕ ПОЛУЧЕНО':'🎁 ЗАБРАТЬ 100 МОНЕТ + ПОДАРОК';
+ $('btnAdventOpen').disabled=Number(adventState.gifts_available||0)<1;
+ $('adventFinal').classList.toggle('unlocked',!!adventState.rainbow_unlocked);
+ $('adventFinal').textContent=adventState.rainbow_unlocked?'🌈 РАДУЖНЫЙ НИК ОТКРЫТ НАВСЕГДА! Поздравляем!':'🌈 После 30 полученных наград ты навсегда откроешь радужный ник!';
+}
+async function loadAdvent(){
+ if(!currentName||!currentToken){$('adventResult').textContent='Сначала войди в игровой аккаунт.';return}
+ $('adventResult').textContent='Загружаем твой календарь…';
+ try{
+  const response=await fetch(SERVER_URL+'/api/advent/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить адвент');
+  adventState=data.state||adventState;hasAdventRainbow=!!adventState.rainbow_unlocked;
+  economy.coins=Number(adventState.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins};
+  safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderAdvent();
+  $('adventResult').textContent=hasAdventRainbow?'🎉 Твой радужный ник уже открыт!':'Забирай ежедневную награду и открывай подарки!';
+ }catch(error){$('adventResult').textContent=error.message}
+}
+async function adventAction(action){
+ if(!currentName||!currentToken){$('adventResult').textContent='Сначала войди в игровой аккаунт.';return}
+ const claim=$('btnAdventClaim'),open=$('btnAdventOpen');claim.disabled=true;open.disabled=true;
+ $('adventResult').textContent=action==='claim'?'Получаем ежедневную награду…':'Открываем праздничную коробку…';
+ try{
+  const response=await fetch(SERVER_URL+'/api/advent/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Не удалось выполнить действие');
+  adventState={...adventState,...data};economy.coins=Number(data.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins};
+  safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();hasAdventRainbow=!!data.rainbow_unlocked;renderAdvent();
+  if(action==='claim'){$('adventResult').textContent='🎉 День '+data.day_count+': +100 монет и 🎁 новый подарок! Теперь открой коробку.'}
+  else{$('adventResult').textContent='🎁 Выпало: '+data.rarity+'! Бонус +'+data.reward_coins+' монет. Осталось подарков: '+data.gifts_available+'.';}
+ }catch(error){$('adventResult').textContent=error.message}
+ finally{renderAdvent()}
+}
+$('btnAdventClaim').addEventListener('click',()=>adventAction('claim'));
+$('btnAdventOpen').addEventListener('click',()=>adventAction('open'));
+document.querySelector('[data-shop-target="adventPage"]').addEventListener('click',()=>loadAdvent());
 document.querySelectorAll('#coinPacks [data-coin-pack]').forEach(button=>button.addEventListener('click',()=>{
  const coins=button.dataset.coinPack,price=button.dataset.coinPrice;
  const nickname=currentName||'не указан';
@@ -2151,7 +2227,7 @@ function drawPlayer(p,isPlayer){
  const country=p.country||'';
  const countryText=country==='BOT'?'🤖':(country?countryFlag(country):'🌍');
  ctx.save();ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
- const isRgbAdmin=isPlayer&&label.toLowerCase()==='admin';
+ const isRgbAdmin=isPlayer&&(label.toLowerCase()==='admin'||hasAdventRainbow);
  const labelWidth=ctx.measureText(label).width,countryWidth=ctx.measureText(' '+countryText).width;
  const tw=labelWidth+countryWidth, left=p.x-tw/2;
  ctx.fillStyle='rgba(0,0,0,.68)';ctx.beginPath();ctx.roundRect(left-6,p.y-r-24,tw+12,19,6);ctx.fill();
