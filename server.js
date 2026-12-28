@@ -383,7 +383,7 @@ app.post("/api/economy", async (req, res) => {
 async function verifyAdventAccount(req,res){
  const nickname=normalizeName(req.body?.nickname),token=String(req.body?.token||'');
  if(!/^[a-f0-9]{64}$/i.test(token)) {res.status(400).json({error:'Неверный ключ аккаунта'});return null;}
- const {data:player,error}=await supabase.from('hockey_players').select('nickname_key,auth_token_hash,coins').eq('nickname_key',nicknameKey(nickname)).maybeSingle();
+ const {data:player,error}=await supabase.from('hockey_players').select('nickname_key,auth_token_hash,coins,crystals').eq('nickname_key',nicknameKey(nickname)).maybeSingle();
  if(error) throw error;
  if(!player||player.auth_token_hash!==hashToken(token)){res.status(401).json({error:'Не удалось подтвердить аккаунт'});return null;}
  return player;
@@ -391,9 +391,9 @@ async function verifyAdventAccount(req,res){
 app.post('/api/advent/state',async(req,res)=>{
  try{
   const player=await verifyAdventAccount(req,res);if(!player)return;
-  const {data,error}=await supabase.from('hockey_advent').select('day_count,last_claim_date,gifts_available,rainbow_unlocked').eq('nickname_key',player.nickname_key).maybeSingle();
+  const {data,error}=await supabase.from('hockey_advent').select('day_count,last_claim_date,gifts_available,opened_count,rainbow_unlocked').eq('nickname_key',player.nickname_key).maybeSingle();
   if(error)throw error;
-  return res.json({ok:true,state:{day_count:Number(data?.day_count||0),last_claim_date:data?.last_claim_date||null,gifts_available:Number(data?.gifts_available||0),rainbow_unlocked:!!data?.rainbow_unlocked,coins:Number(player.coins||0)}});
+  return res.json({ok:true,state:{day_count:Number(data?.day_count||0),last_claim_date:data?.last_claim_date||null,gifts_available:Number(data?.gifts_available||0),opened_count:Number(data?.opened_count||0),rainbow_unlocked:!!data?.rainbow_unlocked,coins:Number(player.coins||0),crystals:Number(player.crystals||0)}});
  }catch(error){console.error('Advent state error:',error);return res.status(500).json({error:'Не удалось загрузить адвент. Проверь SQL-настройку.'});}
 });
 app.post('/api/advent/claim',async(req,res)=>{
