@@ -1581,15 +1581,47 @@ function setShopTab(pageId,scroll=true){
 }
 document.querySelectorAll('#shopScreen .shop-tab').forEach(tab=>tab.addEventListener('click',()=>setShopTab(tab.dataset.shopTarget)));
 const promoDetails=$('promoDetails');
-const promoDescriptions={
- rgb:`<div class="promo-panel"><div style="font-size:2rem">🌈 🎁</div><h2>ПЕРЕЛИВАЮЩИЙСЯ RGB-НИК</h2><div class="promo-preview"><span class="rgb-nick">Admin</span></div><div class="promo-price">45 ₽ · 💎 50 кристаллов</div><p class="promo-note">Твой ник будет переливаться всеми цветами радуги прямо в игре. Для оформления заказа свяжись с администрацией игры.</p></div>`,
- admin:`<div class="promo-panel"><div style="font-size:2rem">🛡️ ⚙️</div><h2>АДМИН ПАНЕЛЬ</h2><div class="promo-price">150 ₽ · 💎 200 кристаллов</div><div class="promo-note">Админ-панель с расширенными возможностями: просмотр списка игроков онлайн и наблюдение за матчами других игроков; просмотр ЭЛО и количества монет каждого игрока; изменение времени и скорости игры и управление шайбой. Можно начислять монеты себе — не более 10 000 в час. Также можно установить отдельный личный ник с переливанием цветов от чёрного к белому и красному. Стоимость доступа к админ-панели — 150 ₽. Для оформления заказа свяжись с администрацией игры.</div></div>`,
- customNick:`<div class="promo-panel"><div style="font-size:2rem">🎨 ✨</div><h2>СВОЙ ЦВЕТ НИКА</h2><div class="promo-preview"><span style="color:#55dfff;text-shadow:0 0 14px #55dfff88">ТВОЙ НИК</span></div><div class="promo-price"><span style="font-size:1rem;color:#cbd8e3;text-decoration:line-through;margin-right:8px">80 ₽</span>65 ₽ · 💎 75 кристаллов</div><div style="color:#ffe28a;font-weight:1000">🔥 СКИДКА 20% 🔥</div><p class="promo-note">Выбери собственный цвет для своего ника в игре. Покажем твой пример оформления и настроим ник под твои пожелания. Цена по акции — 65 ₽ вместо 80 ₽. Для оформления заказа свяжись с администрацией игры.</p></div>`
+const promoInfo={
+ rgb:{title:'Переливающийся RGB-ник',rub:45,gems:50,description:'Твой ник будет переливаться всеми цветами радуги прямо в игре.',preview:'<div class="promo-preview"><span class="rgb-nick">ТВОЙ НИК</span></div>'},
+ admin:{title:'Админ панель',rub:150,gems:200,description:'Админ-панель: список игроков онлайн, наблюдение за матчами, просмотр Elo и монет, управление параметрами матча. Доступ выдаётся вручную после проверки заказа.',preview:''},
+ customNick:{title:'Свой цвет ника',rub:65,gems:75,description:'Выбери собственный цвет ника. После заказа администрация свяжется с тобой для настройки.',preview:'<div class="promo-preview"><span style="color:#55dfff;text-shadow:0 0 14px #55dfff88">ТВОЙ НИК</span></div>'}
 };
+function promoTelegramUrl(id,method){
+ const p=promoInfo[id],nickname=currentName||'не указан';
+ const message='Здравствуйте! Хочу купить: '+p.title+'. Способ оплаты: '+method+'. Цена: '+(method==='деньги'?p.rub+' ₽':p.gems+' кристаллов')+'. Ник в игре: '+nickname+'.';
+ return 'https://t.me/harukas100?text='+encodeURIComponent(message);
+}
+async function buyPromoWithCrystals(id){
+ const p=promoInfo[id];
+ if(!currentName||!currentToken){alert('Сначала войди в игровой аккаунт.');return;}
+ if(id!=='rgb'){
+  window.open(promoTelegramUrl(id,'кристаллы'),'_blank','noopener');
+  return;
+ }
+ const button=promoDetails?.querySelector('[data-buy-crystals]');
+ if(button){button.disabled=true;button.textContent='Покупаем...';}
+ try{
+  const response=await fetch(SERVER_URL+'/api/crystals/promo-rgb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Не удалось купить RGB-ник');
+  currentAccount={...(currentAccount||{}),adventRainbow:true};player.adventRainbow=true;hasAdventRainbow=true;
+  if(data.crystals!==undefined){const state=adventState||{};adventState={...state,crystals:data.crystals};}
+  if(promoDetails)promoDetails.querySelector('[data-promo-status]').textContent='✅ RGB-ник куплен! Кристаллов осталось: '+data.crystals+' 💎 Перезайди в матч, если эффект не появился сразу.';
+  if(button){button.disabled=false;button.textContent='Куплено';}
+ }catch(error){alert(error.message);if(button){button.disabled=false;button.textContent='💎 Купить за '+p.gems+' кристаллов';}}
+}
+function renderPromo(id){
+ const p=promoInfo[id];if(!p||!promoDetails)return;
+ const sale=id==='customNick'?'<div style="color:#ffe28a;font-weight:1000">🔥 СКИДКА 20% · вместо 80 ₽</div>':'';
+ promoDetails.innerHTML='<div class="promo-panel"><div style="font-size:2rem">'+(id==='rgb'?'🌈 🎁':id==='admin'?'🛡️ ⚙️':'🎨 ✨')+'</div><h2>'+p.title+'</h2>'+p.preview+'<div class="promo-price">'+p.rub+' ₽ · 💎 '+p.gems+' кристаллов</div>'+sale+'<p class="promo-note">'+p.description+'</p><div style="display:grid;gap:9px"><button type="button" class="primary-btn" data-buy-crystals>💎 Купить за '+p.gems+' кристаллов</button><button type="button" class="secondary-btn" data-buy-money>💳 Купить за '+p.rub+' ₽ через Telegram</button></div><p class="promo-note" data-promo-status aria-live="polite">'+(id==='rgb'?'Покупка за кристаллы активирует RGB автоматически.':'Заказы на эту акцию подтверждаются администратором вручную; кристаллы до подтверждения не списываются.')+'</p></div>';
+ promoDetails.querySelector('[data-buy-crystals]').addEventListener('click',()=>buyPromoWithCrystals(id));
+ promoDetails.querySelector('[data-buy-money]').addEventListener('click',()=>window.open(promoTelegramUrl(id,'деньги'),'_blank','noopener'));
+}
 document.querySelectorAll('#shopScreen .promo-option').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('#shopScreen .promo-option').forEach(item=>item.classList.toggle('active',item===button));
- if(promoDetails)promoDetails.innerHTML=promoDescriptions[button.dataset.promo]||'';
+ renderPromo(button.dataset.promo);
 }));
+renderPromo('rgb');
 let hasAdventRainbow=false;
 function renderAdvent(){
  const count=Math.max(0,Math.min(30,Number(adventState.day_count)||0));
