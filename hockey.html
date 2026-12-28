@@ -1563,7 +1563,7 @@ function renderAdvent(){
  $('adventGiftCount').textContent='🎁 Подарков: '+(Number(adventState.gifts_available)||0);
  $('adventProgressBar').style.width=(count/30*100)+'%';
  $('adventCalendar').innerHTML=Array.from({length:30},(_,i)=>{
-  const day=i+1,claimed=day<=count,today=day===count+1&&!adventState.last_claim_date;
+  const day=i+1,claimed=day<=count,claimedToday=adventState.last_claim_date===new Date().toISOString().slice(0,10),today=day===count+1&&!claimedToday;
   return '<div class="advent-day '+(claimed?'claimed ':'')+(today?'today':'')+'"><strong>'+(claimed?'✓':day)+'</strong><span>'+(claimed?'🎁 Получено':'🎄')+'</span><small>'+(claimed?'Забрано':'День '+day)+'</small></div>';
  }).join('');
  $('btnAdventClaim').disabled=count>=30||adventState.last_claim_date===new Date().toISOString().slice(0,10);
@@ -1591,7 +1591,7 @@ async function adventAction(action){
  try{
   const response=await fetch(SERVER_URL+'/api/advent/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Не удалось выполнить действие');
-  adventState={...adventState,...data};economy.coins=Number(data.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins};
+  adventState={...adventState,...data};if(action==='claim')adventState.last_claim_date=new Date().toISOString().slice(0,10);economy.coins=Number(data.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins};
   safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();hasAdventRainbow=!!data.rainbow_unlocked;renderAdvent();
   if(action==='claim'){$('adventResult').textContent='🎉 День '+data.day_count+': +100 монет и 🎁 новый подарок! Теперь открой коробку.'}
   else{$('adventResult').textContent='🎁 Выпало: '+data.rarity+'! Бонус +'+data.reward_coins+' монет. Осталось подарков: '+data.gifts_available+'.';}
