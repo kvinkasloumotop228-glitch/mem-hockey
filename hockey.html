@@ -1591,29 +1591,39 @@ function promoTelegramUrl(id,method){
  const message='Здравствуйте! Хочу купить: '+p.title+'. Способ оплаты: '+method+'. Цена: '+(method==='деньги'?p.rub+' ₽':p.gems+' кристаллов')+'. Ник в игре: '+nickname+'.';
  return 'https://t.me/harukas100?text='+encodeURIComponent(message);
 }
+function showPromoOrderModal(id,crystals){
+ const p=promoInfo[id];
+ const existing=$('promoOrderModal');if(existing)existing.remove();
+ const modal=document.createElement('div');modal.id='promoOrderModal';
+ modal.style.cssText='position:fixed;inset:0;z-index:300000;display:flex;align-items:center;justify-content:center;padding:18px;background:#000b';
+ modal.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="promoOrderTitle" style="position:relative;width:min(440px,100%);padding:24px 18px;border:2px solid #8b70ff;border-radius:18px;background:linear-gradient(145deg,#172044,#102f3d);color:#fff;text-align:center;box-shadow:0 12px 50px #000b"><button type="button" data-close-promo style="position:absolute;right:10px;top:8px;width:36px;height:36px;border:0;border-radius:50%;background:#ffffff20;color:#fff;font-size:24px;cursor:pointer" aria-label="Закрыть">×</button><div style="font-size:38px">🎉</div><h2 id="promoOrderTitle" style="margin:8px 0 12px">Покупка оформлена!</h2><p style="line-height:1.5">Акция: <b>'+p.title+'</b><br>Списано: <b>'+p.gems+' 💎</b><br>Остаток: <b>'+Number(crystals).toLocaleString('ru-RU')+' 💎</b></p><p style="line-height:1.5;color:#d9e8ff">'+(id==='rgb'?'RGB-эффект уже активирован на аккаунте.':'Заказ сохранён и ожидает выдачи. Напиши администратору <b>@harukas100</b> и укажи свой игровой ник: <b>'+String(currentName||'').replace(/[&<>"]/g,'')+'</b>.')+'</p><button type="button" data-close-promo class="primary-btn" style="width:100%;margin-top:8px">ПОНЯТНО</button></div>';
+ document.body.appendChild(modal);
+ modal.querySelectorAll('[data-close-promo]').forEach(btn=>btn.addEventListener('click',()=>modal.remove()));
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});
+}
 async function buyPromoWithCrystals(id){
  const p=promoInfo[id];
  if(!currentName||!currentToken){alert('Сначала войди в игровой аккаунт.');return;}
- if(id!=='rgb'){
-  window.open(promoTelegramUrl(id,'кристаллы'),'_blank','noopener');
-  return;
- }
  const button=promoDetails?.querySelector('[data-buy-crystals]');
  if(button){button.disabled=true;button.textContent='Покупаем...';}
  try{
-  const response=await fetch(SERVER_URL+'/api/crystals/promo-rgb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
+  const response=await fetch(SERVER_URL+'/api/crystals/promo-purchase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,promo:id})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Не удалось купить RGB-ник');
-  currentAccount={...(currentAccount||{}),adventRainbow:true};player.adventRainbow=true;hasAdventRainbow=true;
-  if(data.crystals!==undefined){const state=adventState||{};adventState={...state,crystals:data.crystals};}
-  if(promoDetails)promoDetails.querySelector('[data-promo-status]').textContent='✅ RGB-ник куплен! Кристаллов осталось: '+data.crystals+' 💎 Перезайди в матч, если эффект не появился сразу.';
-  if(button){button.disabled=false;button.textContent='Куплено';}
+  if(!response.ok)throw new Error(data.error||'Не удалось оформить покупку');
+  currentAccount={...(currentAccount||{}),crystals:Number(data.crystals)||0};
+  adventState={...(adventState||{}),crystals:Number(data.crystals)||0};
+  if(id==='rgb'){currentAccount.adventRainbow=true;player.adventRainbow=true;hasAdventRainbow=true;}
+  updateCoins();
+  if(button){button.disabled=true;button.textContent='Куплено';}
+  const status=promoDetails?.querySelector('[data-promo-status]');
+  if(status)status.textContent='Покупка оформлена. Списано '+p.gems+' 💎.';
+  showPromoOrderModal(id,data.crystals);
  }catch(error){alert(error.message);if(button){button.disabled=false;button.textContent='💎 Купить за '+p.gems+' кристаллов';}}
 }
 function renderPromo(id){
  const p=promoInfo[id];if(!p||!promoDetails)return;
  const sale=id==='customNick'?'<div style="color:#ffe28a;font-weight:1000">🔥 СКИДКА 20% · вместо 80 ₽</div>':'';
- promoDetails.innerHTML='<div class="promo-panel"><div style="font-size:2rem">'+(id==='rgb'?'🌈 🎁':id==='admin'?'🛡️ ⚙️':'🎨 ✨')+'</div><h2>'+p.title+'</h2>'+p.preview+'<div class="promo-price">'+p.rub+' ₽ · 💎 '+p.gems+' кристаллов</div>'+sale+'<p class="promo-note">'+p.description+'</p><div style="display:grid;gap:9px"><button type="button" class="primary-btn" data-buy-crystals>💎 Купить за '+p.gems+' кристаллов</button><button type="button" class="secondary-btn" data-buy-money>💳 Купить за '+p.rub+' ₽ через Telegram</button></div><p class="promo-note" data-promo-status aria-live="polite">'+(id==='rgb'?'Покупка за кристаллы активирует RGB автоматически.':'Заказы на эту акцию подтверждаются администратором вручную; кристаллы до подтверждения не списываются.')+'</p></div>';
+ promoDetails.innerHTML='<div class="promo-panel"><div style="font-size:2rem">'+(id==='rgb'?'🌈 🎁':id==='admin'?'🛡️ ⚙️':'🎨 ✨')+'</div><h2>'+p.title+'</h2>'+p.preview+'<div class="promo-price">'+p.rub+' ₽ · 💎 '+p.gems+' кристаллов</div>'+sale+'<p class="promo-note">'+p.description+'</p><div style="display:grid;gap:9px"><button type="button" class="primary-btn" data-buy-crystals>💎 Купить за '+p.gems+' кристаллов</button><button type="button" class="secondary-btn" data-buy-money>💳 Купить за '+p.rub+' ₽ через Telegram</button></div><p class="promo-note" data-promo-status aria-live="polite">'+'Кристаллы списываются сразу. После оформления появится окно с информацией о выдаче.'+'</p></div>';
  promoDetails.querySelector('[data-buy-crystals]').addEventListener('click',()=>buyPromoWithCrystals(id));
  promoDetails.querySelector('[data-buy-money]').addEventListener('click',()=>window.open(promoTelegramUrl(id,'деньги'),'_blank','noopener'));
 }
