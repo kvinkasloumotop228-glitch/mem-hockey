@@ -379,6 +379,19 @@ app.post("/api/economy", async (req, res) => {
   }
 });
 
+// Покупка создания собственного скина за кристаллы.
+app.post('/api/crystals/custom-skin',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  const balance=Number(player.crystals||0);
+  if(balance<100)return res.status(400).json({error:'Недостаточно кристаллов: нужно 100 💎'});
+  const {data,error}=await supabase.from('hockey_players').update({crystals:balance-100}).eq('nickname_key',player.nickname_key).gte('crystals',100).select('crystals').maybeSingle();
+  if(error)throw error;
+  if(!data)return res.status(409).json({error:'Баланс изменился. Обнови игру и попробуй снова.'});
+  return res.json({ok:true,crystals:Number(data.crystals||0)});
+ }catch(error){console.error('Custom skin crystal purchase error:',error);return res.status(500).json({error:'Не удалось купить создание скина'})}
+});
+
 // Новогодний адвент: состояние, ежедневная награда и открытие подарков.
 async function verifyAdventAccount(req,res){
  const nickname=normalizeName(req.body?.nickname),token=String(req.body?.token||'');
