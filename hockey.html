@@ -62,7 +62,7 @@ canvas{background:#d8ecf8;border:3px solid #d83b48;border-radius:8px;box-shadow:
 .festive-box{position:relative;overflow-y:auto;border:2px solid #e6c879;background:linear-gradient(155deg,#0d4343f7,#081b2dfc 62%,#5d1627f2);box-shadow:0 0 42px #ffd77833,inset 0 0 30px #ffffff09;max-height:92vh;z-index:1}
 .festive-box h2{color:#fff1c1;text-shadow:0 0 15px #e6a84b;letter-spacing:2px}.festive-box .subtitle{color:#b9f4e9}
 .garland{color:#ffe8a3;letter-spacing:5px;margin:-5px 0 10px;font-size:1.05rem}
-.menu-stats{display:flex;justify-content:center;align-items:center;gap:12px;color:#ffe08a;font-weight:800;margin:0 0 12px}.menu-stats span{padding:9px 16px;border:1px solid #ffe08a66;border-radius:999px;background:#071c2dcc;box-shadow:0 4px 14px #0004}
+.menu-stats{display:flex;justify-content:center;align-items:center;gap:12px;color:#ffe08a;font-weight:800;margin:0 0 12px}.menu-currencies{display:flex;flex-direction:column;align-items:center;gap:5px}.menu-currencies #menuCrystalBalance{color:#9ff4ff;border-color:#64dfff88;text-shadow:0 0 9px #36d9ff66}.menu-stats span{padding:9px 16px;border:1px solid #ffe08a66;border-radius:999px;background:#071c2dcc;box-shadow:0 4px 14px #0004}
 .selected-skin{display:flex;align-items:center;justify-content:center;gap:10px;padding:9px;margin:4px 0 12px;border:1px solid #ffe19673;border-radius:12px;background:#ffffff12;color:#ffe8ad;font-weight:800}
 .festive-box .menu-section{margin-bottom:11px}.festive-box .menu-section label{color:#d5f7e9}
 .festive-box .diff-btn{border-color:#ffe19659}.festive-box .diff-btn.active{background:#1f9d7a73;border-color:#ffe08a}
@@ -718,7 +718,7 @@ body.match-active #game {
   <div class="floating-memes" aria-hidden="true"><span>🐸</span><span>🗿</span><span>🐶</span><span>😼</span><span>🎅</span><span>🕶️</span><span>🐸</span></div>
   <div class="menu-box festive-box">
     <div class="garland">🎄 ✨ ❄️ 🎁 ❄️ ✨ 🎄</div><h2>🏒 МЕМ-ХОККЕЙ</h2><div class="subtitle">❄️ НОВОГОДНИЙ МЕМ-СЕЗОН ❄️</div>
-    <div class="menu-stats"><span id="menuCoinBalance">🪙 0</span><span id="myElo">Elo 1000</span></div>
+    <div class="menu-stats"><div class="menu-currencies"><span id="menuCoinBalance">🪙 0</span><span id="menuCrystalBalance">💎 0</span></div><span id="myElo">Elo 1000</span></div>
     <div class="menu-settings-column">
     <div class="menu-section"><label>ТВОЙ НИК</label><div class="name-row"><input id="playerName" maxlength="16" placeholder="Введи ник..." autocomplete="off" spellcheck="false"></div></div>
     <div class="selected-skin" id="selectedSkinPreview">🥶 <span>Синий</span></div><div id="skinList" style="display:none"></div>
@@ -1307,7 +1307,7 @@ const player={x:180,y:H/2,vx:0,vy:0,baseSpeed:.36,maxSpeed:5.4,color:selectedSki
 const ai={x:W-180,y:H/2,vx:0,vy:0,color:'#ff6b6b',teamSide:1};
 let teammateBots=[],opponentBots=[ai],activeBotCount=1;
 const puck={x:W/2,y:H/2,vx:0,vy:0};
-function updateCoins(){$('coinBalance').textContent='🪙 '+economy.coins;$('menuCoinBalance').textContent='🪙 '+economy.coins;$('crystalBalance').textContent='💎 '+Number(currentAccount?.crystals??adventState?.crystals??0).toLocaleString('ru-RU')}
+function updateCoins(){const crystals=Number(currentAccount?.crystals??adventState?.crystals??0).toLocaleString('ru-RU');$('coinBalance').textContent='🪙 '+economy.coins;$('menuCoinBalance').textContent='🪙 '+economy.coins;$('menuCrystalBalance').textContent='💎 '+crystals;$('crystalBalance').textContent='💎 '+crystals}
 function chooseSkin(s){if(!economy.owned.includes(s.id))return;selectedSkin=s;safeStorage.set('hockey_selected_skin',s.id);Object.assign(player,{color:s.color,accent:s.accent,emoji:s.emoji,faceIndex:s.faceIndex});$('selectedSkinPreview').innerHTML=`${skinFaceHTML(s)} <span>${escapeHtml(s.name)}</span>`;renderSkins();renderShop()}
 function renderSkins(){
  $('skinList').innerHTML='';
