@@ -338,7 +338,7 @@ app.post("/api/country", async (req, res) => {
     const { data: player, error: findError } = await supabase.from("hockey_players").select("auth_token_hash").eq("nickname_key", nicknameKey(nickname)).maybeSingle();
     if (findError) throw findError;
     if (!player || player.auth_token_hash !== hashToken(token)) return res.status(401).json({ error: "Не удалось подтвердить аккаунт" });
-    const { data, error } = await supabase.from("hockey_players").update({ country }).eq("nickname_key", nicknameKey(nickname)).select("nickname, country, elo, games, wins, losses, coins").single();
+    const { data, error } = await supabase.from("hockey_players").update({ country }).eq("nickname_key", nicknameKey(nickname)).select("nickname, country, elo, games, wins, losses, coins, advent_rainbow").single();
     if (error) throw error;
     return res.json({ ok: true, player: publicPlayer(data) });
   } catch (error) {
@@ -424,7 +424,7 @@ app.post("/api/online-result", async (req, res) => {
     }
     const { data: player, error: findError } = await supabase
       .from("hockey_players")
-      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses")
+      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins, advent_rainbow")
       .eq("nickname_key", nicknameKey(nickname))
       .maybeSingle();
     if (findError) throw findError;
@@ -441,7 +441,7 @@ app.post("/api/online-result", async (req, res) => {
       .from("hockey_players")
       .update(next)
       .eq("nickname_key", nicknameKey(nickname))
-      .select("nickname, elo, games, wins, losses")
+      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow")
       .single();
     if (updateError) throw updateError;
     try { await recordPlayerActivity(nickname, 0, delta); } catch (activityError) { console.error("Elo activity history error:", activityError); }
