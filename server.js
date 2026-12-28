@@ -72,7 +72,7 @@ const playerRooms = new Map();
 const onlineBans = new Map();
 const ONLINE_BAN_MS = 20 * 60 * 1000;
 
-const ADMIN_NICKNAME = String(process.env.ADMIN_NICKNAME || "Admin").trim().toLowerCase();
+const ADMIN_NICKNAMES = new Set(String(process.env.ADMIN_NICKNAMES || process.env.ADMIN_NICKNAME || "Admin").split(",").map(name => nicknameKey(name)).filter(Boolean));
 const BAN_DURATIONS = { "10m": 10*60*1000, "1h": 60*60*1000, "1d": 24*60*60*1000, "7d": 7*24*60*60*1000 };
 const BAN_REASONS = ["Оскорбления","Спам","Читерство","Помехи игре","Обход правил","Другое"];
 async function getActiveBan(name) {
@@ -204,7 +204,8 @@ function publicPlayer(player) {
     wins: player.wins,
     losses: player.losses,
     coins: Number(player.coins || 0),
-    adventRainbow: !!player.advent_rainbow
+    adventRainbow: !!player.advent_rainbow,
+    adventRedBlack: !!player.advent_red_black
   };
 }
 
@@ -229,7 +230,7 @@ app.post("/api/register", async (req, res) => {
     const country = String(req.body?.country || "").trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(country)) return res.status(400).json({ error: "Сначала выбери страну." });
 
-    if (nicknameKey(nickname) === ADMIN_NICKNAME) return res.status(403).json({ error: "Этот ник зарезервирован." });
+    if (ADMIN_NICKNAMES.has(nicknameKey(nickname))) return res.status(403).json({ error: "Этот ник зарезервирован." });
     if (!/^[\p{L}\p{N}_ -]{2,16}$/u.test(nickname)) {
       return res.status(400).json({
         error: "Ник должен содержать от 2 до 16 букв, цифр или символов _ -"
@@ -251,7 +252,7 @@ app.post("/api/register", async (req, res) => {
         losses: 0,
         coins: 0
       })
-      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow")
+      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black")
       .single();
 
     if (error) {
@@ -295,7 +296,7 @@ app.post("/api/login", async (req, res) => {
 
     const { data, error } = await supabase
       .from("hockey_players")
-      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins, advent_rainbow")
+      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black")
       .eq("nickname_key", nicknameKey(nickname))
       .maybeSingle();
 
@@ -338,7 +339,7 @@ app.post("/api/country", async (req, res) => {
     const { data: player, error: findError } = await supabase.from("hockey_players").select("auth_token_hash").eq("nickname_key", nicknameKey(nickname)).maybeSingle();
     if (findError) throw findError;
     if (!player || player.auth_token_hash !== hashToken(token)) return res.status(401).json({ error: "Не удалось подтвердить аккаунт" });
-    const { data, error } = await supabase.from("hockey_players").update({ country }).eq("nickname_key", nicknameKey(nickname)).select("nickname, country, elo, games, wins, losses, coins, advent_rainbow").single();
+    const { data, error } = await supabase.from("hockey_players").update({ country }).eq("nickname_key", nicknameKey(nickname)).select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black").single();
     if (error) throw error;
     return res.json({ ok: true, player: publicPlayer(data) });
   } catch (error) {
@@ -448,7 +449,7 @@ app.post("/api/online-result", async (req, res) => {
     }
     const { data: player, error: findError } = await supabase
       .from("hockey_players")
-      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins, advent_rainbow")
+      .select("nickname, nickname_key, auth_token_hash, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black")
       .eq("nickname_key", nicknameKey(nickname))
       .maybeSingle();
     if (findError) throw findError;
@@ -465,7 +466,7 @@ app.post("/api/online-result", async (req, res) => {
       .from("hockey_players")
       .update(next)
       .eq("nickname_key", nicknameKey(nickname))
-      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow")
+      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black")
       .single();
     if (updateError) throw updateError;
     try { await recordPlayerActivity(nickname, 0, delta); } catch (activityError) { console.error("Elo activity history error:", activityError); }
@@ -571,7 +572,7 @@ async function authenticateSocket(ws, nickname, token) {
 
   const { data, error } = await supabase
     .from("hockey_players")
-    .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses, advent_rainbow")
+    .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses, advent_rainbow, advent_red_black")
     .eq("nickname_key", nicknameKey(nickname))
     .maybeSingle();
 
@@ -597,7 +598,7 @@ async function authenticateSocket(ws, nickname, token) {
   }
 
   ws.player = publicPlayer(data);
-  ws.isAdmin = nicknameKey(data.nickname) === ADMIN_NICKNAME;
+  ws.isAdmin = ADMIN_NICKNAMES.has(nicknameKey(data.nickname));
 
   send(ws, { type: "authenticated", player: ws.player, isAdmin: ws.isAdmin });
   if (ws.isAdmin) refreshAdminLists();
