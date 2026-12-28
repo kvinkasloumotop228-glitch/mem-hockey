@@ -1338,7 +1338,8 @@ function renderSkins(){
 }
 function getCustomSkinRequirements(){
  const crystals=Number(currentAccount?.crystals??adventState?.crystals??0);
- return {crystals,unlocked:crystals>=100};
+ const elo=Number(currentAccount?.elo ?? getElo(currentName||playerNameInput.value));
+ return {crystals,elo,unlocked:crystals>=100&&elo>=1700};
 }
 function updateCustomSkinAccess(){
  const lock=$('customSkinLock'),creator=$('customSkinCreator');
@@ -1346,7 +1347,7 @@ function updateCustomSkinAccess(){
  const req=getCustomSkinRequirements();
  lock.style.display=req.unlocked?'none':'block';
  creator.style.display=req.unlocked?'block':'none';
- if(!req.unlocked)lock.textContent=`🔒 Нужно 100 💎 кристаллов. Сейчас: ${req.crystals.toLocaleString('ru-RU')} 💎.`;
+ if(!req.unlocked)lock.textContent=`🔒 Для своего скина нужно 1700 Elo и 100 💎 кристаллов. Сейчас: ${req.elo} Elo и ${req.crystals.toLocaleString('ru-RU')} 💎.`;
 }
 function renderShop(){
  updateCoins();
