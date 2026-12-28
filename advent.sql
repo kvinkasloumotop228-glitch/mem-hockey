@@ -10,6 +10,7 @@ create table if not exists public.hockey_advent (
   rainbow_unlocked boolean not null default false,
   updated_at timestamptz not null default now()
 );
+alter table public.hockey_advent add column if not exists opened_count integer not null default 0 check (opened_count between 0 and 30);
 alter table public.hockey_advent enable row level security;
 revoke all on public.hockey_advent from anon, authenticated;
 grant select, insert, update, delete on public.hockey_advent to service_role;
