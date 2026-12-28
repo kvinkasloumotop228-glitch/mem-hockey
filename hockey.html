@@ -970,6 +970,8 @@ const safeStorage = {
     catch {}
   }
 };
+let adventState={day_count:0,gifts_available:0,opened_count:0,rainbow_unlocked:false,coins:0,crystals:0,last_claim_date:null};
+let running=false;
 const SERVER_URL = 'https://mem-hockey.onrender.com';
 const STORAGE_KEY = 'hockey_players_v1';
 const DEFAULT_ELO = 1000;
@@ -1395,7 +1397,7 @@ if(createCustomSkinBtn)createCustomSkinBtn.onclick=()=>{
 
 
 const sensitivity=.85;
-let difficulty='normal',running=false,scoreP=0,scoreAI=0,matchEnded=false,botShootCooldown=0;
+let difficulty='normal',scoreP=0,scoreAI=0,matchEnded=false,botShootCooldown=0;
 const WIN_SCORE=5,GOAL_WIDTH=120,GOAL_DEPTH=28,PLAYER_R=25,PUCK_R=15,FRICTION=.985,MAX_SPEED=11;
 const DIFF={easy:{speed:.24,maxSpeed:3.4,reaction:.46,shootChance:.025},normal:{speed:.32,maxSpeed:4.2,reaction:.64,shootChance:.045},hard:{speed:.50,maxSpeed:6,reaction:.92,shootChance:.095}};
 const keys={};let joyX=0,joyY=0;
@@ -1564,7 +1566,6 @@ document.querySelectorAll('#shopScreen .promo-option').forEach(button=>button.ad
  document.querySelectorAll('#shopScreen .promo-option').forEach(item=>item.classList.toggle('active',item===button));
  if(promoDetails)promoDetails.innerHTML=promoDescriptions[button.dataset.promo]||'';
 }));
-let adventState={day_count:0,gifts_available:0,opened_count:0,rainbow_unlocked:false,coins:0,crystals:0,last_claim_date:null};
 let hasAdventRainbow=false;
 function renderAdvent(){
  const count=Math.max(0,Math.min(30,Number(adventState.day_count)||0));
