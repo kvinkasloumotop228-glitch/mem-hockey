@@ -90,6 +90,8 @@ canvas{background:#d8ecf8;border:3px solid #d83b48;border-radius:8px;box-shadow:
 .note{font-size:.72rem;opacity:.55;margin-top:8px;line-height:1.3}
 
 /* Новогоднее оформление: гирлянды, падающий снег и снежные шапки */
+/* Кнопка входа всегда доступна поверх декоративных слоёв */
+#btnEnter{position:relative;z-index:70;pointer-events:auto;touch-action:manipulation;}
 #snowfall{position:fixed;inset:0;width:100%;height:100%;max-width:none!important;max-height:none!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block;pointer-events:none;z-index:45}
 body.match-active #snowfall{display:block;opacity:.24}
 .garland{position:relative;text-shadow:0 0 7px #ffe08a,0 0 15px #e6a84b}
@@ -1175,7 +1177,11 @@ btnLogin.addEventListener('click', async () => {
   try {
     await loginAccount(nickname);
     btnEnter.disabled = false;
+    btnEnter.removeAttribute('disabled');
     btnEnter.style.opacity = '1';
+    btnEnter.style.pointerEvents = 'auto';
+    btnEnter.style.position = 'relative';
+    btnEnter.style.zIndex = '70';
     setAccountStatus('Вход выполнен! Нажми «ВОЙТИ В ИГРУ».');
   } catch (error) {
     setAccountStatus(error.message);
