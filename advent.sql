@@ -8,6 +8,8 @@ create table if not exists public.hockey_advent (
   rainbow_unlocked boolean not null default false,
   updated_at timestamptz not null default now()
 );
+alter table public.hockey_advent enable row level security;
+revoke all on public.hockey_advent from anon, authenticated;
 grant select, insert, update, delete on public.hockey_advent to service_role;
 
 create or replace function public.claim_hockey_advent_day(p_nickname_key text)
@@ -36,9 +38,13 @@ returns jsonb language plpgsql security definer set search_path=public as $$
 declare a public.hockey_advent; roll numeric; rarity text; reward integer; new_coins bigint;
 begin
   select * into a from public.hockey_advent where nickname_key=p_nickname_key for update;
-  if not found or a.gifts_available<1 then
+  if not found then
     select coins into new_coins from public.hockey_players where nickname_key=p_nickname_key;
-    return jsonb_build_object('ok',false,'error','У тебя пока нет подарков. Сначала забери награду дня.','gifts_available',coalesce(a.gifts_available,0),'coins',coalesce(new_coins,0));
+    return jsonb_build_object('ok',false,'error','У тебя пока нет подарков. Сначала забери награду дня.','gifts_available',0,'coins',coalesce(new_coins,0));
+  end if;
+  if a.gifts_available<1 then
+    select coins into new_coins from public.hockey_players where nickname_key=p_nickname_key;
+    return jsonb_build_object('ok',false,'error','У тебя пока нет подарков. Сначала забери награду дня.','gifts_available',0,'coins',coalesce(new_coins,0));
   end if;
   roll=random();
   if roll<0.60 then rarity='Обычный'; reward=25;
