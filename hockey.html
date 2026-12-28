@@ -1578,7 +1578,7 @@ async function loadAdvent(){
  try{
   const response=await fetch(SERVER_URL+'/api/advent/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить адвент');
-  adventState=data.state||adventState;hasAdventRainbow=!!adventState.rainbow_unlocked;
+  adventState=data.state||adventState;hasAdventRainbow=!!adventState.rainbow_unlocked;currentAccount={...(currentAccount||{}),adventRainbow:hasAdventRainbow};player.adventRainbow=hasAdventRainbow;
   economy.coins=Number(adventState.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins};
   safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderAdvent();
   $('adventResult').textContent=hasAdventRainbow?'🎉 Твой радужный ник уже открыт!':'Забирай ежедневную награду и открывай подарки!';
@@ -1592,7 +1592,7 @@ async function adventAction(action){
   const response=await fetch(SERVER_URL+'/api/advent/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Не удалось выполнить действие');
   adventState={...adventState,...data};if(action==='claim')adventState.last_claim_date=new Date().toISOString().slice(0,10);economy.coins=Number(data.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins};
-  safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();hasAdventRainbow=!!data.rainbow_unlocked;renderAdvent();
+  safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();hasAdventRainbow=!!data.rainbow_unlocked;currentAccount={...(currentAccount||{}),adventRainbow:hasAdventRainbow};player.adventRainbow=hasAdventRainbow;renderAdvent();
   if(action==='claim'){$('adventResult').textContent='🎉 День '+data.day_count+': +100 монет и 🎁 новый подарок! Теперь открой коробку.'}
   else{$('adventResult').textContent='🎁 Выпало: '+data.rarity+'! Бонус +'+data.reward_coins+' монет. Осталось подарков: '+data.gifts_available+'.';}
  }catch(error){$('adventResult').textContent=error.message}
@@ -1694,7 +1694,7 @@ function startOnlineMatch(data){
   color:colors[i%colors.length],accent:'#fff',faceIndex:i===data.playerIndex?selectedSkin.faceIndex:2,
   teamSide:i<onlineMatch.teamSize?-1:1,
   nickname:(data.roster?.[i]?.nickname)||('Игрок '+(i+1)),
-  country:(data.roster?.[i]?.country)||''
+  country:(data.roster?.[i]?.country)||'',adventRainbow:!!data.roster?.[i]?.adventRainbow
  }));
  Object.assign(player,onlineMatch.players[data.playerIndex]);
  onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==data.playerIndex);
@@ -1990,7 +1990,7 @@ function startMatch(){
  setControlEditMode(false);
  if(!Number.isFinite(selectedBotMode)||selectedBotMode<1||selectedBotMode>3)selectedBotMode=1;
  matchStartedAt=Date.now();playedTimeLastAt=matchStartedAt;localBotTimeLeft=180;localBotClockAt=performance.now();document.body.classList.add("match-active");
- scoreP=scoreAI=0;matchEnded=false;updateScore();Object.assign(player,{x:180,y:H/2,vx:0,vy:0,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex,nickname:currentName,country:currentCountry});
+ scoreP=scoreAI=0;matchEnded=false;updateScore();Object.assign(player,{x:180,y:H/2,vx:0,vy:0,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex,nickname:currentName,country:currentCountry,adventRainbow:!!currentAccount?.adventRainbow||hasAdventRainbow});
  activeBotCount=selectedBotMode||1;botShootCooldown=0;teammateBots=[];opponentBots=[ai];Object.assign(ai,{x:W-180,y:H/2,vx:0,vy:0,teamSide:1,color:'#ff6b6b',nickname:'Бот',country:'BOT'});
  const botColors=['#27ae60','#f39c12','#9b59b6','#e67e22'];
  for(let i=1;i<activeBotCount;i++){teammateBots.push({x:Math.max(PLAYER_R+18,Math.min(W/2-PLAYER_R-24,W*.28)),y:spawnY(i-1,Math.max(1,activeBotCount-1)),vx:0,vy:0,color:botColors[(i-1)%botColors.length],teamSide:-1,nickname:'Бот '+(i+1),country:'BOT'}) ;opponentBots.push({x:Math.min(W-PLAYER_R-18,Math.max(W/2+PLAYER_R+24,W*.72)),y:spawnY(i-1,Math.max(1,activeBotCount-1)),vx:0,vy:0,color:botColors[(i+1)%botColors.length],teamSide:1,nickname:'Бот '+(i+1),country:'BOT'});}
@@ -2227,7 +2227,7 @@ function drawPlayer(p,isPlayer){
  const country=p.country||'';
  const countryText=country==='BOT'?'🤖':(country?countryFlag(country):'🌍');
  ctx.save();ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
- const isRgbAdmin=isPlayer&&(label.toLowerCase()==='admin'||hasAdventRainbow);
+ const isRgbAdmin=isPlayer&&(label.toLowerCase()==='admin'||hasAdventRainbow||!!p.adventRainbow);
  const labelWidth=ctx.measureText(label).width,countryWidth=ctx.measureText(' '+countryText).width;
  const tw=labelWidth+countryWidth, left=p.x-tw/2;
  ctx.fillStyle='rgba(0,0,0,.68)';ctx.beginPath();ctx.roundRect(left-6,p.y-r-24,tw+12,19,6);ctx.fill();
