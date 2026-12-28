@@ -78,7 +78,7 @@ canvas{background:#d8ecf8;border:3px solid #d83b48;border-radius:8px;box-shadow:
 .floating-memes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .floating-memes span{position:absolute;font-size:clamp(1.5rem,4vw,2.7rem);opacity:.25;animation:memeFloat 13s linear infinite}
 .floating-memes span:nth-child(1){left:5%;top:85%;animation-delay:-2s}.floating-memes span:nth-child(2){left:20%;top:100%;animation-delay:-8s}.floating-memes span:nth-child(3){left:43%;top:95%;animation-delay:-4s}.floating-memes span:nth-child(4){left:65%;top:100%;animation-delay:-10s}.floating-memes span:nth-child(5){left:82%;top:90%;animation-delay:-6s}.floating-memes span:nth-child(6){left:92%;top:100%;animation-delay:-1s}.floating-memes span:nth-child(7){left:53%;top:100%;animation-delay:-12s}
-.shop-screen-box{max-width:480px}.shop-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.coin-balance{color:#ffd54f;font-weight:800;font-size:.9rem}
+.shop-screen-box{max-width:480px}.shop-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.coin-balance{color:#ffd54f;font-weight:800;font-size:.9rem}.currency-balances{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.crystal-balance{color:#9ff4ff;font-weight:900;font-size:.82rem;text-shadow:0 0 9px #36d9ff66}
 .shop-section-title{grid-column:1/-1;text-align:center;margin:14px 0 8px;padding:9px 12px;border:1px solid #ffe08a80;border-radius:12px;background:linear-gradient(135deg,#ffe08a25,#ffffff10);color:#ffe8ad;font-weight:1000;letter-spacing:1px;text-shadow:0 2px 8px #0008}\n.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:52vh;overflow-y:auto;padding:3px}
 .shop-item{border:1px solid #ffe08a59;background:#ffffff12;border-radius:10px;padding:8px 5px;text-align:center}
 .skin-emoji{font-size:1.7rem;line-height:1.2}.skin-name{font-size:.72rem;margin-top:3px;opacity:.9}
@@ -652,7 +652,7 @@ body.match-active #game {
 .advent-garland{font-size:clamp(22px,4vw,38px);padding:8px;text-shadow:0 0 14px #7deaff}
 .advent-progress{max-width:760px;margin:14px auto;padding:14px;border:1px solid #ffe08a88;border-radius:18px;background:linear-gradient(135deg,#173d50,#321b45);box-shadow:0 0 22px #68dfff22}
 .advent-progress>div:first-child{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
- .advent-crystal-balance{display:inline-block;margin:8px auto;padding:8px 15px;border:1px solid #8deaff88;border-radius:999px;background:linear-gradient(100deg,#102b53,#253c72);color:#9ff4ff;font-weight:1000;box-shadow:0 0 15px #36d9ff33}.advent-progress-track{height:13px;border-radius:20px;background:#ffffff24;overflow:hidden}
+ .advent-progress-track{height:13px;border-radius:20px;background:#ffffff24;overflow:hidden}
 .advent-progress-track i{display:block;width:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#23c9e8,#65e6a2,#ffe36c,#ff6e9a);transition:width .35s}
 .advent-calendar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;max-width:900px;margin:16px auto}
 .advent-day{min-height:78px;border:1px solid #b9e8ff66;border-radius:13px;background:linear-gradient(145deg,#173c61,#244b66);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:900;box-shadow:inset 0 0 14px #ffffff0c;cursor:pointer;font:inherit;transition:transform .2s,filter .2s,box-shadow .2s}.advent-day:disabled{cursor:default;opacity:.72}.advent-day.ready{border:2px solid #ffe36c;box-shadow:0 0 15px #ffe36c88;animation:adventGlow 1.4s ease-in-out infinite alternate}.advent-day.opened{background:linear-gradient(145deg,#34465b,#52677c);border-color:#9bb2c5}.advent-day.opening{transform:scale(1.12) rotate(5deg);filter:brightness(1.8);box-shadow:0 0 30px #ffe36c}@keyframes adventGlow{from{filter:brightness(1)}to{filter:brightness(1.35)}}
@@ -800,7 +800,7 @@ body.match-active #game {
  <div class="shop-fullscreen">
   <div class="shop-topbar">
    <div class="shop-tabs"><button type="button" class="shop-tab active" data-shop-target="skinsPage">🎁 СКИНЫ</button><button type="button" class="shop-tab" data-shop-target="coinsPage">🪙 МОНЕТЫ</button><button type="button" class="shop-tab" data-shop-target="musicPage">🎵 МУЗЫКА</button><button type="button" class="shop-tab" data-shop-target="promosPage">🎁 АКЦИИ</button><button type="button" class="shop-tab" data-shop-target="adventPage">🎄 АДВЕНТ</button></div>
-   <div class="shop-top-actions"><span class="coin-balance" id="coinBalance">🪙 0</span><button class="menu-btn secondary" id="btnShopBack">← НАЗАД</button></div>
+   <div class="shop-top-actions"><div class="currency-balances"><span class="coin-balance" id="coinBalance">🪙 0</span><span class="crystal-balance" id="crystalBalance">💎 0</span></div><button class="menu-btn secondary" id="btnShopBack">← НАЗАД</button></div>
   </div>
   <div class="shop-carousel" id="shopCarousel">
    <section class="shop-page" id="skinsPage"><div class="shop-page-content">
@@ -850,7 +850,7 @@ body.match-active #game {
     <div class="advent-garland">🎄 ✨ ❄️ 🎁 ❄️ ✨ 🎄</div>
     <h2>🎅 НОВОГОДНИЙ АДВЕНТ</h2>
     <div class="subtitle">30 дней подарков! Забирай 100 монет каждый день и открывай праздничную коробку.</div>
-    <div class="advent-crystal-balance" id="adventCrystalBalance">💎 Кристаллы: 0</div><div class="advent-progress"><div><strong id="adventProgressText">0 / 30 дней</strong><span id="adventGiftCount">🎁 Подарков: 0</span></div><div class="advent-progress-track"><i id="adventProgressBar"></i></div></div>
+    <div class="advent-progress"><div><strong id="adventProgressText">0 / 30 дней</strong><span id="adventGiftCount">🎁 Подарков: 0</span></div><div class="advent-progress-track"><i id="adventProgressBar"></i></div></div>
     <div class="advent-calendar" id="adventCalendar"></div>
     <div class="advent-actions"><button class="menu-btn" id="btnAdventClaim">🎁 ЗАБРАТЬ 100 МОНЕТ + ПОДАРОК</button></div><div class="subtitle">Нажми на подсвеченную коробку, чтобы открыть её. 💎 Кристаллы выпадают из мифических и легендарных подарков.</div>
     <div class="advent-result" id="adventResult">Каждый день тебя ждёт новая награда!</div>
@@ -1307,7 +1307,7 @@ const player={x:180,y:H/2,vx:0,vy:0,baseSpeed:.36,maxSpeed:5.4,color:selectedSki
 const ai={x:W-180,y:H/2,vx:0,vy:0,color:'#ff6b6b',teamSide:1};
 let teammateBots=[],opponentBots=[ai],activeBotCount=1;
 const puck={x:W/2,y:H/2,vx:0,vy:0};
-function updateCoins(){$('coinBalance').textContent='🪙 '+economy.coins;$('menuCoinBalance').textContent='🪙 '+economy.coins}
+function updateCoins(){$('coinBalance').textContent='🪙 '+economy.coins;$('menuCoinBalance').textContent='🪙 '+economy.coins;$('crystalBalance').textContent='💎 '+Number(currentAccount?.crystals??adventState?.crystals??0).toLocaleString('ru-RU')}
 function chooseSkin(s){if(!economy.owned.includes(s.id))return;selectedSkin=s;safeStorage.set('hockey_selected_skin',s.id);Object.assign(player,{color:s.color,accent:s.accent,emoji:s.emoji,faceIndex:s.faceIndex});$('selectedSkinPreview').innerHTML=`${skinFaceHTML(s)} <span>${escapeHtml(s.name)}</span>`;renderSkins();renderShop()}
 function renderSkins(){
  $('skinList').innerHTML='';
@@ -1562,7 +1562,7 @@ function renderAdvent(){
  $('adventProgressText').textContent=count+' / 30 дней';
  $('adventGiftCount').textContent='🎁 Подарков: '+(Number(adventState.gifts_available)||0);
  $('adventProgressBar').style.width=(count/30*100)+'%';
- $('adventCrystalBalance').textContent='💎 Кристаллы: '+Number(adventState.crystals||0).toLocaleString('ru-RU');
+ updateCoins();
  const opened=Math.max(0,Math.min(count,Number(adventState.opened_count)||0));
  $('adventCalendar').innerHTML=Array.from({length:30},(_,i)=>{
   const day=i+1,claimed=day<=count,openedBox=claimed&&day<=opened,ready=claimed&&!openedBox,today=day===count+1&&adventState.last_claim_date!==new Date().toISOString().slice(0,10);
