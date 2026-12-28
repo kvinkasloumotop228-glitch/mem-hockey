@@ -177,7 +177,7 @@ body.match-active #snowfall{display:block;opacity:.24}
 #shopScreen .shop-tabs{display:flex;gap:8px}
 #shopScreen .shop-tab{border:1px solid #ffe08a88;border-radius:12px;padding:10px 22px;background:#ffffff12;color:#fff1c9;font-weight:1000;font-size:clamp(.9rem,1.5vw,1.1rem)}
 #shopScreen .shop-tab.active{background:linear-gradient(135deg,#b7791f,#e0ad48);color:#182c35;border-color:#ffe8a3}
-#shopScreen .shop-top-actions{display:flex;align-items:center;gap:12px}
+#shopScreen .shop-top-actions{display:flex;align-items:center;gap:12px}\n#shopScreen .currency-balances{align-items:flex-start;gap:4px}#shopScreen .coin-balance,#shopScreen .crystal-balance{display:block;line-height:1.25}
 #shopScreen .shop-carousel{display:flex;flex:1;min-height:0;width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin}
 #shopScreen .shop-page{flex:0 0 100%;width:100%;height:100%;min-width:0;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;overscroll-behavior:contain}
 #shopScreen .shop-page-content{width:min(1100px,100%);min-height:100%;margin:0 auto;padding:8px clamp(8px,2vw,24px) 28px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch}
@@ -801,8 +801,8 @@ body.match-active #game {
 <div class="overlay hidden festive-bg" id="shopScreen">
  <div class="shop-fullscreen">
   <div class="shop-topbar">
-   <div class="shop-tabs"><button type="button" class="shop-tab active" data-shop-target="skinsPage">🎁 СКИНЫ</button><button type="button" class="shop-tab" data-shop-target="coinsPage">🪙 МОНЕТЫ</button><button type="button" class="shop-tab" data-shop-target="musicPage">🎵 МУЗЫКА</button><button type="button" class="shop-tab" data-shop-target="promosPage">🎁 АКЦИИ</button><button type="button" class="shop-tab" data-shop-target="adventPage">🎄 АДВЕНТ</button></div>
-   <div class="shop-top-actions"><div class="currency-balances"><span class="coin-balance" id="coinBalance">🪙 0</span><span class="crystal-balance" id="crystalBalance">💎 0</span></div><button class="menu-btn secondary" id="btnShopBack">← НАЗАД</button></div>
+   <div class="shop-tabs"><button type="button" class="shop-tab active" data-shop-target="skinsPage">🎁 СКИНЫ</button><button type="button" class="shop-tab" data-shop-target="coinsPage">🪙 МОНЕТЫ</button><button type="button" class="shop-tab" data-shop-target="crystalsPage">💎 КРИСТАЛЛЫ</button><button type="button" class="shop-tab" data-shop-target="musicPage">🎵 МУЗЫКА</button><button type="button" class="shop-tab" data-shop-target="promosPage">🎁 АКЦИИ</button><button type="button" class="shop-tab" data-shop-target="adventPage">🎄 АДВЕНТ</button></div>
+   <div class="shop-top-actions"><div class="currency-balances"><span class="coin-balance" id="coinBalance">🪙 МОНЕТЫ: 0</span><span class="crystal-balance" id="crystalBalance">💎 КРИСТАЛЛЫ: 0</span></div><button class="menu-btn secondary" id="btnShopBack">← НАЗАД</button></div>
   </div>
   <div class="shop-carousel" id="shopCarousel">
    <section class="shop-page" id="skinsPage"><div class="shop-page-content">
@@ -821,6 +821,16 @@ body.match-active #game {
      <div class="shop-item"><div class="skin-name">🪙 100 000 монет</div><div class="subtitle">100 ₽</div><button type="button" data-coin-pack="100000" data-coin-price="100">ОПЛАТИТЬ · 100 ₽</button></div>
     </div>
     <div class="music-coming"><strong>📩 Как получить монеты</strong><span>Сначала переведи точную сумму через Сбер. Затем нажми кнопку пакета: откроется Telegram с готовым сообщением. Прикрепи чек к сообщению и отправь его. После проверки перевода администратор начислит монеты вручную.</span><small>Игра не отправляет фотографии чеков автоматически — их нужно прикрепить в Telegram самостоятельно.</small></div>
+   </div></section>
+   <section class="shop-page" id="crystalsPage"><div class="shop-page-content">
+    <div class="garland">💎 ✨ 💎 ✨ 💎</div><h2>💎 ПОКУПКА КРИСТАЛЛОВ</h2><div class="subtitle">Выбери пакет кристаллов для своего аккаунта.</div>
+    <div style="margin:12px auto;padding:14px 16px;max-width:850px;border:2px solid #ff3434;border-radius:14px;background:linear-gradient(135deg,#5b1010,#300909);color:#fff;text-align:center;font-weight:1000;font-size:clamp(1rem,2.5vw,1.3rem);line-height:1.45">🔴 КУДА ПЕРЕВОДИТЬ ДЕНЬГИ — НАПИШУ В ЛИЧНЫХ СООБЩЕНИЯХ. TELEGRAM: @harukas100 🔴</div>
+    <div class="shop-grid" id="crystalPacks">
+     <div class="shop-item"><div class="skin-name">💎 100 кристаллов</div><div class="subtitle">70 ₽</div><button type="button" data-crystal-pack="100" data-crystal-price="70">ОПЛАТИТЬ · 70 ₽</button></div>
+     <div class="shop-item"><div class="skin-name">💎 400 кристаллов</div><div class="subtitle"><span style="text-decoration:line-through;opacity:.7">160 ₽</span> <strong style="color:#8dffb0">130 ₽ · СКИДКА 20%</strong></div><button type="button" data-crystal-pack="400" data-crystal-price="130">ОПЛАТИТЬ · 130 ₽</button></div>
+     <div class="shop-item"><div class="skin-name">💎 700 кристаллов</div><div class="subtitle">210 ₽</div><button type="button" data-crystal-pack="700" data-crystal-price="210">ОПЛАТИТЬ · 210 ₽</button></div>
+    </div>
+    <div class="music-coming"><strong>📩 Как получить кристаллы</strong><span>Переведи точную сумму через Сбер, затем нажми кнопку пакета. Откроется Telegram с готовым сообщением — прикрепи чек и отправь его. После проверки оплаты администратор начислит кристаллы вручную.</span><small>Покупка пока подтверждается администратором вручную.</small></div>
    </div></section>
    <section class="shop-page" id="musicPage"><div class="shop-page-content">
     <div class="garland">🎄 🎶 ❄️ 🎶 🎄</div><h2>🎵 МУЗЫКА</h2><div class="subtitle">Выбирай музыку для меню и хоккейного матча</div>
@@ -1616,6 +1626,13 @@ document.querySelectorAll('#coinPacks [data-coin-pack]').forEach(button=>button.
  const coins=button.dataset.coinPack,price=button.dataset.coinPrice;
  const nickname=currentName||'не указан';
  const message='Здравствуйте! Я оплатил пакет '+Number(coins).toLocaleString('ru-RU')+' монет за '+price+' ₽ в МЕМ-ХОККЕЙ. Мой игровой ник: '+nickname+'. Прикрепляю чек.';
+ const telegramUrl='https://t.me/harukas100?text='+encodeURIComponent(message);
+ window.open(telegramUrl,'_blank','noopener,noreferrer');
+}));
+document.querySelectorAll('#crystalPacks [data-crystal-pack]').forEach(button=>button.addEventListener('click',()=>{
+ const crystals=button.dataset.crystalPack,price=button.dataset.crystalPrice;
+ const nickname=currentName||'не указан';
+ const message='Здравствуйте! Хочу купить пакет '+Number(crystals).toLocaleString('ru-RU')+' кристаллов за '+price+' ₽ в МЕМ-ХОККЕЙ. Мой игровой ник: '+nickname+'. Прикрепляю чек после оплаты.';
  const telegramUrl='https://t.me/harukas100?text='+encodeURIComponent(message);
  window.open(telegramUrl,'_blank','noopener,noreferrer');
 }));
