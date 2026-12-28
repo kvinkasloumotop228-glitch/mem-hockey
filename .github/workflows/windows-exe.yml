@@ -2,6 +2,15 @@ name: Build Windows EXE
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'hockey.html'
+      - 'server.js'
+      - 'package.json'
+      - 'main.js'
+      - 'assets/**'
+      - 'advent.sql'
+      - '.github/workflows/windows-exe.yml'
 
 permissions:
   contents: read
