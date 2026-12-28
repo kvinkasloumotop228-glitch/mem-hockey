@@ -382,14 +382,36 @@ app.post("/api/economy", async (req, res) => {
 
 // Покупка создания собственного скина за кристаллы.
 // Покупка RGB-ника за кристаллы. Баланс и флаг обновляются на сервере.
-app.post('/api/crystals/promo-rgb',async(req,res)=>{
+app.post('/api/crystals/promo-purchase',async(req,res)=>{
  try{
   const player=await verifyAdventAccount(req,res);if(!player)return;
-  const {data,error}=await supabase.from('hockey_players').update({crystals:Math.max(0,Number(player.crystals||0)-50),advent_rainbow:true}).eq('nickname_key',player.nickname_key).gte('crystals',50).select('crystals').maybeSingle();
+  const offers={
+   rgb:{title:'Переливающийся RGB-ник',crystals:50,instant:true},
+   admin:{title:'Админ панель',crystals:200,instant:false},
+   customNick:{title:'Свой цвет ника',crystals:75,instant:false}
+  };
+  const offer=offers[String(req.body?.promo||'')];
+  if(!offer)return res.status(400).json({error:'Неизвестная акция.'});
+  const update={crystals:Math.max(0,Number(player.crystals||0)-offer.crystals)};
+  if(offer.instant)update.advent_rainbow=true;
+  const {data,error}=await supabase.from('hockey_players').update(update)
+   .eq('nickname_key',player.nickname_key).gte('crystals',offer.crystals)
+   .select('crystals').maybeSingle();
   if(error)throw error;
-  if(!data)return res.status(409).json({error:'Недостаточно кристаллов или баланс изменился. Обнови игру.'});
-  return res.json({ok:true,crystals:Number(data.crystals||0),adventRainbow:true});
- }catch(error){console.error('Promo RGB purchase error:',error);return res.status(500).json({error:'Не удалось купить RGB-ник'});}
+  if(!data)return res.status(409).json({error:'Недостаточно кристаллов. Обнови баланс и попробуй снова.'});
+  if(!offer.instant){
+   const {error:orderError}=await supabase.from('hockey_promo_orders').insert({
+    nickname_key:player.nickname_key,nickname:player.nickname,
+    promo_key:String(req.body.promo),promo_title:offer.title,
+    crystals_spent:offer.crystals,status:'pending'
+   });
+   if(orderError){
+    await supabase.from('hockey_players').update({crystals:Number(data.crystals||0)+offer.crystals}).eq('nickname_key',player.nickname_key);
+    throw orderError;
+   }
+  }
+  return res.json({ok:true,crystals:Number(data.crystals||0),promo:String(req.body.promo),instant:offer.instant});
+ }catch(error){console.error('Promo purchase error:',error);return res.status(500).json({error:'Не удалось оформить покупку. Попробуй позже.'});}
 });
 
 app.post('/api/crystals/custom-skin',async(req,res)=>{
