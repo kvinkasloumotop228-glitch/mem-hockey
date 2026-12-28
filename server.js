@@ -380,6 +380,17 @@ app.post("/api/economy", async (req, res) => {
 });
 
 // Покупка создания собственного скина за кристаллы.
+// Покупка RGB-ника за кристаллы. Баланс и флаг обновляются на сервере.
+app.post('/api/crystals/promo-rgb',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  const {data,error}=await supabase.from('hockey_players').update({crystals:Math.max(0,Number(player.crystals||0)-50),advent_rainbow:true}).eq('nickname_key',player.nickname_key).gte('crystals',50).select('crystals').maybeSingle();
+  if(error)throw error;
+  if(!data)return res.status(409).json({error:'Недостаточно кристаллов или баланс изменился. Обнови игру.'});
+  return res.json({ok:true,crystals:Number(data.crystals||0),adventRainbow:true});
+ }catch(error){console.error('Promo RGB purchase error:',error);return res.status(500).json({error:'Не удалось купить RGB-ник'});}
+});
+
 app.post('/api/crystals/custom-skin',async(req,res)=>{
  try{
   const player=await verifyAdventAccount(req,res);if(!player)return;
