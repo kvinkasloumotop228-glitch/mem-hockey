@@ -855,7 +855,7 @@ body.match-active #game {
     <div class="advent-actions"><button class="menu-btn" id="btnAdventClaim">🎁 ЗАБРАТЬ 100 МОНЕТ + ПОДАРОК</button></div><div class="subtitle">Нажми на подсвеченную коробку, чтобы открыть её. 💎 Кристаллы выпадают из мифических и легендарных подарков.</div>
     <div class="advent-result" id="adventResult">Каждый день тебя ждёт новая награда!</div>
     <div class="advent-final" id="adventFinal">🌈 После 30 полученных наград ты навсегда откроешь радужный ник!</div>
-    <div class="advent-odds">Шансы подарка: обычный — 60% · редкий — 25% · суперредкий — 10% · мифический — 4% · легендарный — 1%.</div>
+    <div class="advent-odds">Шансы подарка: обычный — 60% · редкий — 25% · суперредкий — 10% · мифический — 4% · легендарный — 1%. Из мифического и легендарного дополнительно выпадает 50–100 💎 кристаллов.</div>
    </div></section>
   </div>
  </div>
@@ -1587,7 +1587,7 @@ async function loadAdvent(){
 }
 async function adventAction(action){
  if(!currentName||!currentToken){$('adventResult').textContent='Сначала войди в игровой аккаунт.';return}
- const claim=$('btnAdventClaim');claim.disabled=true;
+ const claim=$('btnAdventClaim');claim.disabled=true;if(action==='open')document.querySelectorAll('#adventCalendar [data-advent-box]').forEach(box=>box.disabled=true);
  $('adventResult').textContent=action==='claim'?'Получаем ежедневную награду…':'Открываем праздничную коробку…';
  try{
   const response=await fetch(SERVER_URL+'/api/advent/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
