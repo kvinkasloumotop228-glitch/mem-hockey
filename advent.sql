@@ -1,4 +1,5 @@
 -- MEM-HOCKEY: secure 30-day New Year Advent calendar
+alter table public.hockey_players add column if not exists advent_rainbow boolean not null default false;
 create table if not exists public.hockey_advent (
   nickname_key text primary key references public.hockey_players(nickname_key) on delete cascade,
   day_count integer not null default 0 check (day_count between 0 and 30),
@@ -26,7 +27,7 @@ begin
   update public.hockey_advent set day_count=day_count+1,last_claim_date=today_utc,gifts_available=gifts_available+1,
     rainbow_unlocked=(day_count+1>=30),updated_at=now()
     where nickname_key=p_nickname_key returning * into a;
-  update public.hockey_players set coins=coalesce(coins,0)+100 where nickname_key=p_nickname_key returning coins into new_coins;
+  update public.hockey_players set coins=coalesce(coins,0)+100,advent_rainbow=a.rainbow_unlocked where nickname_key=p_nickname_key returning coins into new_coins;
   return jsonb_build_object('ok',true,'day_count',a.day_count,'gifts_available',a.gifts_available,'rainbow_unlocked',a.rainbow_unlocked,'coins',coalesce(new_coins,0),'daily_coins',100);
 end; $$;
 
