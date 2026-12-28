@@ -378,6 +378,40 @@ app.post("/api/economy", async (req, res) => {
   }
 });
 
+// Новогодний адвент: состояние, ежедневная награда и открытие подарков.
+async function verifyAdventAccount(req,res){
+ const nickname=normalizeName(req.body?.nickname),token=String(req.body?.token||'');
+ if(!/^[a-f0-9]{64}$/i.test(token)) {res.status(400).json({error:'Неверный ключ аккаунта'});return null;}
+ const {data:player,error}=await supabase.from('hockey_players').select('nickname_key,auth_token_hash,coins').eq('nickname_key',nicknameKey(nickname)).maybeSingle();
+ if(error) throw error;
+ if(!player||player.auth_token_hash!==hashToken(token)){res.status(401).json({error:'Не удалось подтвердить аккаунт'});return null;}
+ return player;
+}
+app.post('/api/advent/state',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  const {data,error}=await supabase.from('hockey_advent').select('day_count,last_claim_date,gifts_available,rainbow_unlocked').eq('nickname_key',player.nickname_key).maybeSingle();
+  if(error)throw error;
+  return res.json({ok:true,state:{day_count:Number(data?.day_count||0),last_claim_date:data?.last_claim_date||null,gifts_available:Number(data?.gifts_available||0),rainbow_unlocked:!!data?.rainbow_unlocked,coins:Number(player.coins||0)}});
+ }catch(error){console.error('Advent state error:',error);return res.status(500).json({error:'Не удалось загрузить адвент. Проверь SQL-настройку.'});}
+});
+app.post('/api/advent/claim',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  const {data,error}=await supabase.rpc('claim_hockey_advent_day',{p_nickname_key:player.nickname_key});
+  if(error)throw error;
+  return res.status(data?.ok?200:409).json(data);
+ }catch(error){console.error('Advent claim error:',error);return res.status(500).json({error:'Не удалось выдать награду. Проверь SQL-настройку адвента.'});}
+});
+app.post('/api/advent/open',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  const {data,error}=await supabase.rpc('open_hockey_advent_gift',{p_nickname_key:player.nickname_key});
+  if(error)throw error;
+  return res.status(data?.ok?200:409).json(data);
+ }catch(error){console.error('Advent gift error:',error);return res.status(500).json({error:'Не удалось открыть подарок. Проверь SQL-настройку адвента.'});}
+});
+
 // Обновление Elo только за онлайн-матчи. Запрос защищён токеном аккаунта.
 app.post("/api/online-result", async (req, res) => {
   try {
