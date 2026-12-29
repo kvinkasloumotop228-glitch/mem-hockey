@@ -673,6 +673,22 @@ body.match-active #game {
 @media (max-width:900px) and (pointer:coarse) {
   body:not(.match-active) #rotatePrompt { display:none !important; }
 }
+
+/* Полноэкранные ежедневные и еженедельные подарки */
+#giftsScreen{position:fixed;inset:0;z-index:30000;background:radial-gradient(circle at top,#245b78,#071526 72%);color:#fff;overflow:auto;padding:clamp(12px,3vw,30px)}
+.gifts-shell{width:100%;min-height:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:16px}
+.gifts-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gifts-tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.gifts-tab{border:1px solid #8ce9ff88;border-radius:14px;padding:13px 22px;background:#102d48;color:#dffaff;font-weight:1000;font-size:clamp(.85rem,2vw,1.1rem);cursor:pointer}
+.gifts-tab.active{background:linear-gradient(135deg,#13a9c7,#2369a8);color:#fff;box-shadow:0 0 20px #4bdcff66}
+.gifts-track{width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:12px 0}
+.gift-day{min-height:130px;border:1px solid #9deaff66;border-radius:16px;background:linear-gradient(145deg,#173e60,#10243c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;text-align:center}
+.gift-day.today{border:2px solid #ffe36c;box-shadow:0 0 18px #ffe36c66}
+.gift-day.claimed{background:linear-gradient(145deg,#145b4c,#123b3b);opacity:.85}
+.gift-day strong{font-size:1.15rem}.gift-day span{font-weight:900}.gift-day small{color:#c6e8f4}
+.gifts-claim{max-width:420px;width:100%;font-size:1.1rem;padding:16px}
+.gifts-status{min-height:30px;text-align:center;color:#d6f7ff;font-weight:800}
+@media(max-width:650px){.gifts-track{grid-template-columns:repeat(2,minmax(0,1fr))}.gift-day{min-height:100px}.gifts-head{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -728,6 +744,7 @@ body.match-active #game {
     <div class="menu-stats"><div class="menu-currencies"><span id="menuCoinBalance">🪙 0</span><span id="menuCrystalBalance">💎 0</span></div><span id="myElo">Elo 1000</span></div>
     <div class="menu-settings-column">
     <div class="menu-section"><label>ТВОЙ НИК</label><div class="name-row"><input id="playerName" maxlength="16" placeholder="Введи ник..." autocomplete="off" spellcheck="false"></div></div>
+    <button class="menu-btn" id="btnOpenGifts" type="button" style="width:min(520px,100%);margin:10px auto 0">🎁 ПОДАРКИ</button>
     <div class="selected-skin" id="selectedSkinPreview">🥶 <span>Синий</span></div><div id="skinList" style="display:none"></div>
     <div class="menu-section mellstroy-photo-block"><img alt="Угарный мем с Меллстроем" src="assets/mellstroy.webp"></div>
     </div>
@@ -877,6 +894,9 @@ body.match-active #game {
   </div>
  </div>
 </div>
+
+<div class="overlay hidden" id="giftsScreen"><div class="gifts-shell"><div class="gifts-head"><div><h2>🎁 ПОДАРКИ</h2><div class="subtitle">Забирай награды каждый день!</div></div><button class="menu-btn secondary" id="btnGiftsClose" type="button">✕ ЗАКРЫТЬ</button></div><div class="gifts-tabs"><button class="gifts-tab active" data-gifts-tab="daily">🎁 ЕЖЕДНЕВНЫЕ</button><button class="gifts-tab" data-gifts-tab="weekly">🏆 ЕЖЕНЕДЕЛЬНЫЕ</button></div><div id="giftsDescription" class="subtitle">Каждый день — 200 монет. В 7-й день — ещё 10 кристаллов!</div><div class="gifts-track" id="giftsTrack"></div><button class="menu-btn gifts-claim" id="btnClaimGift" type="button">🎁 ЗАБРАТЬ НАГРАДУ</button><div class="gifts-status" id="giftsStatus" aria-live="polite"></div></div></div>
+
 <div class="overlay hidden festive-bg" id="newsScreen">
   <div class="menu-box festive-box showcase-news-box">
     <div class="garland">🔥 🏒 😂 🧊 🔥</div>
@@ -1721,6 +1741,23 @@ $('shopCarousel').addEventListener('scroll',()=>{
  const current=pages.reduce((best,page)=>Math.abs(page.offsetLeft-carousel.scrollLeft)<Math.abs(best.offsetLeft-carousel.scrollLeft)?page:best,pages[0]);
  if(current)setShopTab(current.id,false);
 },{passive:true});
+
+// Ежедневные и еженедельные серверные подарки.
+let giftsType='daily',giftsState={daily:[],weekly:[]};
+function giftWeekDay(){const d=new Date().getDay();return d===0?7:d;}
+function renderGifts(){
+ const day=giftWeekDay(),weekly=giftsType==='weekly',claims=giftsState[giftsType]||[],claimed=claims.some(x=>Number(x.reward_day)===day);
+ $('giftsDescription').textContent=weekly?'Каждый день недели — 500 монет. В 7-й день — ещё 50 кристаллов!':'Каждый день — 200 монет. В 7-й день — ещё 10 кристаллов!';
+ $('giftsTrack').innerHTML=Array.from({length:7},(_,i)=>{const n=i+1,done=claims.some(x=>Number(x.reward_day)===n),amount=weekly?500:200,gems=n===7?(weekly?50:10):0;return '<div class="gift-day '+(done?'claimed ':'')+(n===day?'today':'')+'"><strong>ДЕНЬ '+n+(done?' ✓':'')+'</strong><span>🪙 '+amount+'</span>'+(gems?'<small>💎 +'+gems+'</small>':'')+'<small>'+(done?'Получено':n===day?'Сегодня':'Ожидает')+'</small></div>'}).join('');
+ $('btnClaimGift').disabled=claimed;$('btnClaimGift').textContent=claimed?'✓ НАГРАДА УЖЕ ПОЛУЧЕНА':'🎁 ЗАБРАТЬ: '+(weekly?'500':'200')+' МОНЕТ'+(day===7?' + '+(weekly?'50':'10')+' 💎':'');
+}
+async function loadGifts(){if(!currentName||!currentToken){$('giftsStatus').textContent='Сначала войди в игровой аккаунт.';return} $('giftsStatus').textContent='Загружаем подарки…';try{const r=await fetch(SERVER_URL+'/api/gifts/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось загрузить подарки');giftsState=d.claims||{daily:[],weekly:[]};if(d.coins!==undefined){economy.coins=Number(d.coins);currentAccount={...(currentAccount||{}),coins:economy.coins,crystals:Number(d.crystals||currentAccount?.crystals||0)};updateCoins()}renderGifts();$('giftsStatus').textContent='Награды обновлены. Можно забирать подарок раз в день в каждом разделе.'}catch(e){$('giftsStatus').textContent=e.message}}
+async function claimGift(){if(!currentName||!currentToken)return;const b=$('btnClaimGift');b.disabled=true;$('giftsStatus').textContent='Начисляем награду…';try{const r=await fetch(SERVER_URL+'/api/gifts/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,type:giftsType})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Не удалось получить награду');giftsState[giftsType]=[...(giftsState[giftsType]||[]),{reward_day:d.reward_day}];economy.coins=Number(d.coins);currentAccount={...(currentAccount||{}),coins:economy.coins,crystals:Number(d.crystals)};adventState.coins=economy.coins;adventState.crystals=Number(d.crystals);safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderGifts();$('giftsStatus').textContent='🎉 Получено: +'+d.reward_coins+' монет'+(d.reward_crystals?' и +'+d.reward_crystals+' кристаллов':'')+'!'}catch(e){$('giftsStatus').textContent=e.message;b.disabled=false}}
+$('btnOpenGifts').addEventListener('click',()=>{$('menuScreen').classList.add('hidden');$('giftsScreen').classList.remove('hidden');loadGifts()});
+$('btnGiftsClose').addEventListener('click',()=>{$('giftsScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden')});
+document.querySelectorAll('[data-gifts-tab]').forEach(b=>b.addEventListener('click',()=>{giftsType=b.dataset.giftsTab;document.querySelectorAll('[data-gifts-tab]').forEach(x=>x.classList.toggle('active',x===b));renderGifts()}));
+$('btnClaimGift').addEventListener('click',claimGift);
+
 let selectedBotMode=1,selectedBotDifficulty='normal';
 $('btnPlay').onclick=()=>{menuScreen.classList.add('hidden');$('playChoiceScreen').classList.remove('hidden')};
 $('btnPlayChoiceBack').onclick=()=>{$('playChoiceScreen').classList.add('hidden');menuScreen.classList.remove('hidden')};
