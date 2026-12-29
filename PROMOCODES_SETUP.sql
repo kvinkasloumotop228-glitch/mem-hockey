@@ -71,7 +71,8 @@ where public.hockey_promo_codes.code=x.code
   and public.hockey_promo_codes.reward_skin_id is null
   and public.hockey_promo_codes.reward_music_id is null;
 
-create or replace function public.redeem_hockey_promo_code(p_nickname_key text,p_code text)
+drop function if exists public.redeem_hockey_promo_code(text,text);
+create function public.redeem_hockey_promo_code(p_nickname_key text,p_code text)
 returns table(ok boolean,message text,reward_coins bigint,reward_crystals bigint,coins bigint,crystals bigint,promo_key text,reward_type text,reward_skin_id text,reward_music_id text)
 language plpgsql security definer set search_path=public
 as $$
