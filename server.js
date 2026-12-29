@@ -414,6 +414,26 @@ app.post('/api/crystals/promo-purchase',async(req,res)=>{
  }catch(error){console.error('Promo purchase error:',error);return res.status(500).json({error:'Не удалось оформить покупку. Попробуй позже.'});}
 });
 
+
+// Покупка музыкального трека за кристаллы с постоянным сохранением на аккаунте.
+app.post('/api/crystals/music-purchase',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  const trackId=String(req.body?.trackId||'');
+  const tracks={'diskoteka-novyj-god':{title:'Новый год к нам мчится',crystals:25}};
+  const track=tracks[trackId];
+  if(!track)return res.status(400).json({error:'Неизвестный трек.'});
+  const owned=Array.isArray(player.owned_music)?player.owned_music:[];
+  if(owned.includes(trackId))return res.status(409).json({error:'Этот трек уже куплен.'});
+  if(Number(player.crystals||0)<track.crystals)return res.status(409).json({error:'Недостаточно кристаллов: нужно 25 💎.'});
+  const {data,error}=await supabase.rpc('purchase_hockey_music',{p_nickname_key:player.nickname_key,p_track_id:trackId});
+  if(error)throw error;
+  const purchased=Array.isArray(data)?data[0]:data;
+  if(!purchased)return res.status(409).json({error:'Недостаточно кристаллов или покупка уже совершена. Обнови игру.'});
+  return res.json({ok:true,crystals:Number(purchased.crystals||0),ownedMusic:Array.isArray(purchased.owned_music)?purchased.owned_music:[]});
+ }catch(error){console.error('Music crystal purchase error:',error);return res.status(500).json({error:'Не удалось купить трек. Проверь SQL-настройку.'});}
+});
+
 app.post('/api/crystals/custom-skin',async(req,res)=>{
  try{
   const player=await verifyAdventAccount(req,res);if(!player)return;
@@ -430,7 +450,7 @@ app.post('/api/crystals/custom-skin',async(req,res)=>{
 async function verifyAdventAccount(req,res){
  const nickname=normalizeName(req.body?.nickname),token=String(req.body?.token||'');
  if(!/^[a-f0-9]{64}$/i.test(token)) {res.status(400).json({error:'Неверный ключ аккаунта'});return null;}
- const {data:player,error}=await supabase.from('hockey_players').select('nickname_key,auth_token_hash,coins,crystals').eq('nickname_key',nicknameKey(nickname)).maybeSingle();
+ const {data:player,error}=await supabase.from('hockey_players').select('nickname_key,auth_token_hash,coins,crystals,owned_music').eq('nickname_key',nicknameKey(nickname)).maybeSingle();
  if(error) throw error;
  if(!player||player.auth_token_hash!==hashToken(token)){res.status(401).json({error:'Не удалось подтвердить аккаунт'});return null;}
  return player;
@@ -440,7 +460,7 @@ app.post('/api/advent/state',async(req,res)=>{
   const player=await verifyAdventAccount(req,res);if(!player)return;
   const {data,error}=await supabase.from('hockey_advent').select('day_count,last_claim_date,gifts_available,opened_count,rainbow_unlocked').eq('nickname_key',player.nickname_key).maybeSingle();
   if(error)throw error;
-  return res.json({ok:true,state:{day_count:Number(data?.day_count||0),last_claim_date:data?.last_claim_date||null,gifts_available:Number(data?.gifts_available||0),opened_count:Number(data?.opened_count||0),rainbow_unlocked:!!data?.rainbow_unlocked,coins:Number(player.coins||0),crystals:Number(player.crystals||0)}});
+  return res.json({ok:true,state:{day_count:Number(data?.day_count||0),last_claim_date:data?.last_claim_date||null,gifts_available:Number(data?.gifts_available||0),opened_count:Number(data?.opened_count||0),rainbow_unlocked:!!data?.rainbow_unlocked,coins:Number(player.coins||0),crystals:Number(player.crystals||0),owned_music:Array.isArray(player.owned_music)?player.owned_music:[]}});
  }catch(error){console.error('Advent state error:',error);return res.status(500).json({error:'Не удалось загрузить адвент. Проверь SQL-настройку.'});}
 });
 app.post('/api/advent/claim',async(req,res)=>{
