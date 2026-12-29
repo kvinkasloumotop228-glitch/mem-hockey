@@ -394,6 +394,7 @@ app.post('/api/crystals/promo-purchase',async(req,res)=>{
   };
   const offer=offers[String(req.body?.promo||'')];
   if(!offer)return res.status(400).json({error:'Неизвестная акция.'});
+  if(req.body?.promo==='customNick'&&player.custom_nick_owned)return res.status(409).json({error:'У тебя уже куплена возможность менять цвет ника.'});
   const update={crystals:Math.max(0,Number(player.crystals||0)-offer.crystals)};
   if(offer.instant&&req.body?.promo==='rgb')update.advent_rainbow=true;
   if(req.body?.promo==='customNick')update.custom_nick_owned=true;
@@ -636,7 +637,7 @@ async function authenticateSocket(ws, nickname, token) {
 
   const { data, error } = await supabase
     .from("hockey_players")
-    .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses, advent_rainbow, advent_red_black")
+    .select("nickname, nickname_key, auth_token_hash, elo, games, wins, losses, advent_rainbow, advent_red_black, custom_nick_owned, custom_nick_color")
     .eq("nickname_key", nicknameKey(nickname))
     .maybeSingle();
 
