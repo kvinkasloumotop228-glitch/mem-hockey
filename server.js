@@ -72,7 +72,7 @@ const playerRooms = new Map();
 const onlineBans = new Map();
 const ONLINE_BAN_MS = 20 * 60 * 1000;
 
-const ADMIN_NICKNAMES = new Set(String(process.env.ADMIN_NICKNAMES || process.env.ADMIN_NICKNAME || "Admin").split(",").map(name => nicknameKey(name)).filter(Boolean));
+const ADMIN_NICKNAMES = new Set(["Admin", ...String(process.env.ADMIN_NICKNAMES || process.env.ADMIN_NICKNAME || "").split(",")].map(name => nicknameKey(name)).filter(Boolean));
 const BAN_DURATIONS = { "10m": 10*60*1000, "1h": 60*60*1000, "1d": 24*60*60*1000, "7d": 7*24*60*60*1000 };
 const BAN_REASONS = ["Оскорбления","Спам","Читерство","Помехи игре","Обход правил","Другое"];
 async function getActiveBan(name) {
