@@ -689,6 +689,13 @@ body.match-active #game {
 .gifts-claim{max-width:420px;width:100%;font-size:1.1rem;padding:16px}
 .gifts-status{min-height:30px;text-align:center;color:#d6f7ff;font-weight:800}
 @media(max-width:650px){.gifts-track{grid-template-columns:repeat(2,minmax(0,1fr))}.gift-day{min-height:100px}.gifts-head{align-items:flex-start}}
+
+.menu-profile-actions{display:flex;gap:8px;width:min(520px,100%);margin:10px auto 0}.menu-profile-actions .menu-btn{flex:1;min-width:0;margin:0;padding:12px 8px;font-size:clamp(.75rem,2.4vw,1rem)}
+#nickColorScreen{position:fixed;inset:0;z-index:30001;background:radial-gradient(circle at top,#254d70,#071526 75%);color:#fff;overflow:auto;padding:20px}
+.nick-color-shell{width:min(600px,100%);min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center}
+.nick-color-preview{font-size:clamp(2rem,8vw,3.5rem);font-weight:1000;text-shadow:0 2px 14px #0009;overflow-wrap:anywhere}
+.nick-color-picker{width:120px;height:80px;border:3px solid #fff;border-radius:16px;background:transparent;cursor:pointer}
+.nick-color-swatches{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.nick-color-swatch{width:42px;height:42px;border:3px solid #ffffff99;border-radius:50%;cursor:pointer}
 </style>
 </head>
 <body>
@@ -744,7 +751,7 @@ body.match-active #game {
     <div class="menu-stats"><div class="menu-currencies"><span id="menuCoinBalance">🪙 0</span><span id="menuCrystalBalance">💎 0</span></div><span id="myElo">Elo 1000</span></div>
     <div class="menu-settings-column">
     <div class="menu-section"><label>ТВОЙ НИК</label><div class="name-row"><input id="playerName" maxlength="16" placeholder="Введи ник..." autocomplete="off" spellcheck="false"></div></div>
-    <button class="menu-btn" id="btnOpenGifts" type="button" style="width:min(520px,100%);margin:10px auto 0">🎁 ПОДАРКИ</button>
+    <div class="menu-profile-actions"><button class="menu-btn" id="btnOpenGifts" type="button">🎁 ПОДАРКИ</button><button class="menu-btn" id="btnOpenNickColor" type="button">🎨 ЦВЕТ НИКА</button></div>
     <div class="selected-skin" id="selectedSkinPreview">🥶 <span>Синий</span></div><div id="skinList" style="display:none"></div>
     <div class="menu-section mellstroy-photo-block"><img alt="Угарный мем с Меллстроем" src="assets/mellstroy.webp"></div>
     </div>
@@ -894,6 +901,9 @@ body.match-active #game {
   </div>
  </div>
 </div>
+
+
+<div class="overlay hidden" id="nickColorScreen"><div class="nick-color-shell"><div class="garland">🎨 🌈 ✨ 🎨</div><h2>🎨 ЦВЕТ ТВОЕГО НИКА</h2><div class="subtitle">Выбери любой цвет — он сохранится в профиле и будет виден другим игрокам.</div><div class="nick-color-preview" id="nickColorPreview">ТВОЙ НИК</div><label for="nickColorInput">Выбери цвет</label><input class="nick-color-picker" id="nickColorInput" type="color" value="#42d9ff"><div class="nick-color-swatches" id="nickColorSwatches"></div><div id="nickColorStatus" class="subtitle" aria-live="polite"></div><button class="menu-btn" id="btnSaveNickColor" type="button">💾 СОХРАНИТЬ ЦВЕТ</button><button class="menu-btn secondary" id="btnNickColorBack" type="button">← НАЗАД В МЕНЮ</button></div></div>
 
 <div class="overlay hidden" id="giftsScreen"><div class="gifts-shell"><div class="gifts-head"><div><h2>🎁 ПОДАРКИ</h2><div class="subtitle">Забирай награды каждый день!</div></div><button class="menu-btn secondary" id="btnGiftsClose" type="button">✕ ЗАКРЫТЬ</button></div><div class="gifts-tabs"><button class="gifts-tab active" data-gifts-tab="daily">🎁 ЕЖЕДНЕВНЫЕ</button><button class="gifts-tab" data-gifts-tab="weekly">🏆 ЕЖЕНЕДЕЛЬНЫЕ</button></div><div id="giftsDescription" class="subtitle">Каждый день — 200 монет. В 7-й день — ещё 10 кристаллов!</div><div class="gifts-track" id="giftsTrack"></div><button class="menu-btn gifts-claim" id="btnClaimGift" type="button">🎁 ЗАБРАТЬ НАГРАДУ</button><div class="gifts-status" id="giftsStatus" aria-live="polite"></div></div></div>
 
@@ -1095,6 +1105,7 @@ async function registerAccount(nickname,country){
  currentName=data.player.nickname;
  currentToken=data.token;
  currentAccount=data.player;
+ player.customNickColor=data.player.customNickColor||'';
  currentCountry=data.player.country||country;
  safeStorage.set('hockey_country',currentCountry);
 
@@ -1126,6 +1137,7 @@ async function loginAccount(nickname){
 
  currentName=data.player.nickname;
  currentAccount=data.player;
+ player.customNickColor=data.player.customNickColor||'';
  currentCountry=data.player.country||countrySelect.value||'';
  if(!currentCountry)throw new Error('Выбери страну перед входом.');
  if(!data.player.country){
@@ -1351,7 +1363,7 @@ async function syncServerEconomy(){
 }
 let selectedSkin=SKINS.find(s=>s.id===(safeStorage.get('hockey_selected_skin')||'blue'))||SKINS[0];
 if(!economy.owned.includes(selectedSkin.id))selectedSkin=SKINS[0];
-const player={x:180,y:H/2,vx:0,vy:0,baseSpeed:.36,maxSpeed:5.4,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex};
+const player={x:180,y:H/2,vx:0,vy:0,baseSpeed:.36,maxSpeed:5.4,color:selectedSkin.color,accent:selectedSkin.accent,emoji:selectedSkin.emoji,faceIndex:selectedSkin.faceIndex,customNickColor:''};
 const ai={x:W-180,y:H/2,vx:0,vy:0,color:'#ff6b6b',teamSide:1};
 let teammateBots=[],opponentBots=[ai],activeBotCount=1;
 const puck={x:W/2,y:H/2,vx:0,vy:0};
@@ -1637,7 +1649,7 @@ function showPromoOrderModal(id,crystals){
  const existing=$('promoOrderModal');if(existing)existing.remove();
  const modal=document.createElement('div');modal.id='promoOrderModal';
  modal.style.cssText='position:fixed;inset:0;z-index:300000;display:flex;align-items:center;justify-content:center;padding:18px;background:#000b';
- modal.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="promoOrderTitle" style="position:relative;width:min(440px,100%);padding:24px 18px;border:2px solid #8b70ff;border-radius:18px;background:linear-gradient(145deg,#172044,#102f3d);color:#fff;text-align:center;box-shadow:0 12px 50px #000b"><button type="button" data-close-promo style="position:absolute;right:10px;top:8px;width:36px;height:36px;border:0;border-radius:50%;background:#ffffff20;color:#fff;font-size:24px;cursor:pointer" aria-label="Закрыть">×</button><div style="font-size:38px">🎉</div><h2 id="promoOrderTitle" style="margin:8px 0 12px">Покупка оформлена!</h2><p style="line-height:1.5">Акция: <b>'+p.title+'</b><br>Списано: <b>'+p.gems+' 💎</b><br>Остаток: <b>'+Number(crystals).toLocaleString('ru-RU')+' 💎</b><br>Игровой ник: <b>'+String(currentName||'').replace(/[&<>"]/g,'')+'</b></p><p style="line-height:1.5;color:#d9e8ff">'+(id==='rgb'?'🌈 RGB-эффект уже включён на твоём аккаунте — ничего дополнительно делать не нужно.':'📩 Заявка сохранена и ожидает выдачи. Администратор увидит покупку и выдаст '+(id==='admin'?'доступ к админ-панели':'настройку цвета ника')+'. Переходить в Telegram не нужно.')+'</p><button type="button" data-close-promo class="primary-btn" style="width:100%;margin-top:8px">ЗАКРЫТЬ</button></div>';
+ modal.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="promoOrderTitle" style="position:relative;width:min(440px,100%);padding:24px 18px;border:2px solid #8b70ff;border-radius:18px;background:linear-gradient(145deg,#172044,#102f3d);color:#fff;text-align:center;box-shadow:0 12px 50px #000b"><button type="button" data-close-promo style="position:absolute;right:10px;top:8px;width:36px;height:36px;border:0;border-radius:50%;background:#ffffff20;color:#fff;font-size:24px;cursor:pointer" aria-label="Закрыть">×</button><div style="font-size:38px">🎉</div><h2 id="promoOrderTitle" style="margin:8px 0 12px">Покупка оформлена!</h2><p style="line-height:1.5">Акция: <b>'+p.title+'</b><br>Списано: <b>'+p.gems+' 💎</b><br>Остаток: <b>'+Number(crystals).toLocaleString('ru-RU')+' 💎</b><br>Игровой ник: <b>'+String(currentName||'').replace(/[&<>"]/g,'')+'</b></p><p style="line-height:1.5;color:#d9e8ff">'+(id==='rgb'?'🌈 RGB-эффект уже включён на твоём аккаунте — ничего дополнительно делать не нужно.':'🎨 Покупка активирована! Теперь можешь открыть кнопку «ЦВЕТ НИКА» в главном меню и выбрать любой цвет.')+'</p><button type="button" data-close-promo class="primary-btn" style="width:100%;margin-top:8px">ЗАКРЫТЬ</button></div>';
  document.body.appendChild(modal);
  modal.querySelectorAll('[data-close-promo]').forEach(btn=>btn.addEventListener('click',()=>modal.remove()));
  modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});
@@ -1656,6 +1668,7 @@ async function buyPromoWithCrystals(id){
   currentAccount={...(currentAccount||{}),crystals:Number(data.crystals)||0};
   adventState={...(adventState||{}),crystals:Number(data.crystals)||0};
   if(id==='rgb'){currentAccount.adventRainbow=true;player.adventRainbow=true;hasAdventRainbow=true;}
+  if(id==='customNick'){currentAccount.customNickOwned=true;currentAccount.customNickColor=currentAccount.customNickColor||'#42d9ff';player.customNickColor=currentAccount.customNickColor;}
   updateCoins();
   if(button){button.disabled=true;button.textContent='Куплено';}
   const status=promoDetails?.querySelector('[data-promo-status]');
@@ -1758,6 +1771,17 @@ $('btnGiftsClose').addEventListener('click',()=>{$('giftsScreen').classList.add(
 document.querySelectorAll('[data-gifts-tab]').forEach(b=>b.addEventListener('click',()=>{giftsType=b.dataset.giftsTab;document.querySelectorAll('[data-gifts-tab]').forEach(x=>x.classList.toggle('active',x===b));renderGifts()}));
 $('btnClaimGift').addEventListener('click',claimGift);
 
+// Настройка цвета ника доступна после покупки акции «Свой цвет ника».
+const nickColorPalette=['#ff3030','#ff8a00','#ffe600','#36d66b','#00cfff','#477bff','#a855f7','#ff4fa3','#ffffff','#111827','#42d9ff','#00a884'];
+function refreshNickColorPreview(){const color=$('nickColorInput').value;$('nickColorPreview').textContent=currentName||'ТВОЙ НИК';$('nickColorPreview').style.color=color;}
+$('nickColorSwatches').innerHTML=nickColorPalette.map(c=>'<button type="button" class="nick-color-swatch" data-nick-color="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('');
+$('nickColorInput').addEventListener('input',refreshNickColorPreview);
+$('nickColorSwatches').addEventListener('click',e=>{const b=e.target.closest('[data-nick-color]');if(!b)return;$('nickColorInput').value=b.dataset.nickColor;refreshNickColorPreview()});
+$('btnOpenNickColor').addEventListener('click',()=>{if(!currentName||!currentToken){$('nickColorStatus').textContent='Сначала войди в аккаунт.';return}if(!currentAccount?.customNickOwned){$('nickColorStatus').textContent='Эта функция открывается после покупки «Свой цвет ника» за 75 💎.';return}$('menuScreen').classList.add('hidden');$('nickColorScreen').classList.remove('hidden');$('nickColorInput').value=currentAccount.customNickColor||'#42d9ff';$('nickColorStatus').textContent='Выбери цвет и нажми «СОХРАНИТЬ ЦВЕТ».';refreshNickColorPreview()});
+$('btnNickColorBack').addEventListener('click',()=>{$('nickColorScreen').classList.add('hidden');$('menuScreen').classList.remove('hidden')});
+$('btnSaveNickColor').addEventListener('click',async()=>{if(!currentName||!currentToken)return;const b=$('btnSaveNickColor');b.disabled=true;$('nickColorStatus').textContent='Сохраняем цвет…';try{const r=await fetch(SERVER_URL+'/api/profile/nickname-color',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,color:$('nickColorInput').value})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Не удалось сохранить');currentAccount={...(currentAccount||{}),customNickOwned:true,customNickColor:d.color};player.customNickColor=d.color;if(onlineMatch?.active){const mine=onlineMatch.players?.[onlineMatch.playerIndex];if(mine)mine.customNickColor=d.color;}$('nickColorStatus').textContent='✅ Цвет сохранён! Он будет виден в следующих матчах.'}catch(e){$('nickColorStatus').textContent=e.message}finally{b.disabled=false}});
+
+
 let selectedBotMode=1,selectedBotDifficulty='normal';
 $('btnPlay').onclick=()=>{menuScreen.classList.add('hidden');$('playChoiceScreen').classList.remove('hidden')};
 $('btnPlayChoiceBack').onclick=()=>{$('playChoiceScreen').classList.add('hidden');menuScreen.classList.remove('hidden')};
@@ -1839,7 +1863,7 @@ function startOnlineMatch(data){
   color:colors[i%colors.length],accent:'#fff',faceIndex:i===data.playerIndex?selectedSkin.faceIndex:2,
   teamSide:i<onlineMatch.teamSize?-1:1,
   nickname:(data.roster?.[i]?.nickname)||('Игрок '+(i+1)),
-  country:(data.roster?.[i]?.country)||'',adventRainbow:!!data.roster?.[i]?.adventRainbow
+  country:(data.roster?.[i]?.country)||'',adventRainbow:!!data.roster?.[i]?.adventRainbow,customNickColor:data.roster?.[i]?.customNickColor||''
  }));
  Object.assign(player,onlineMatch.players[data.playerIndex]);
  onlineRemoteSkaters=onlineMatch.players.filter((p,i)=>i!==data.playerIndex);
@@ -2373,11 +2397,13 @@ function drawPlayer(p,isPlayer){
  const countryText=country==='BOT'?'🤖':(country?countryFlag(country):'🌍');
  ctx.save();ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
  const hasRedBlackNickname=!!p.adventRedBlack;
+ const hasCustomNicknameColor=!!p.customNickColor;
  const isRgbAdmin=isPlayer&&(label.toLowerCase()==='admin'||hasAdventRainbow||!!p.adventRainbow);
  const labelWidth=ctx.measureText(label).width,countryWidth=ctx.measureText(' '+countryText).width;
  const tw=labelWidth+countryWidth, left=p.x-tw/2;
  ctx.fillStyle='rgba(0,0,0,.68)';ctx.beginPath();ctx.roundRect(left-6,p.y-r-24,tw+12,19,6);ctx.fill();
- if(hasRedBlackNickname){
+ if(hasCustomNicknameColor){ctx.fillStyle=p.customNickColor;ctx.shadowColor=p.customNickColor;ctx.shadowBlur=8;
+ }else if(hasRedBlackNickname){
   const phase=(performance.now()/1100)%(Math.max(1,labelWidth));
   const grad=ctx.createLinearGradient(left+phase,p.y-r-14,left+phase+labelWidth,p.y-r-14);
   grad.addColorStop(0,'#ff1717');grad.addColorStop(.5,'#090000');grad.addColorStop(1,'#ff1717');
