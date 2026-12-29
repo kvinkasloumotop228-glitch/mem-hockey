@@ -430,7 +430,7 @@ app.post('/api/promocodes/redeem',async(req,res)=>{
   if(error)throw error;
   const result=Array.isArray(data)?data[0]:data;
   if(!result?.ok)return res.status(409).json({error:result?.message||'Промокод уже использован или не существует.'});
-  return res.json({ok:true,reward_coins:Number(result.reward_coins),reward_crystals:Number(result.reward_crystals),coins:Number(result.coins),crystals:Number(result.crystals),promo_key:result.promo_key});
+  return res.json({ok:true,reward_coins:Number(result.reward_coins),reward_crystals:Number(result.reward_crystals),coins:Number(result.coins),crystals:Number(result.crystals),promo_key:result.promo_key,reward_type:result.reward_type,reward_skin_id:result.reward_skin_id,reward_music_id:result.reward_music_id});
  }catch(error){console.error('Promo code redeem error:',error);return res.status(500).json({error:'Не удалось активировать промокод. Проверь SQL-настройку.'});}
 });
 
