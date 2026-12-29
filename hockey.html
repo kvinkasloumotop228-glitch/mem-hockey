@@ -872,7 +872,7 @@ body.match-active #game {
     <div class="promo-layout">
      <div class="promo-options" aria-label="Список акций">
       <button type="button" class="promo-option active" data-promo="rgb">🌈 Переливающийся RGB-ник<small>45 ₽ · 💎 50 кристаллов</small></button>
-      <button type="button" class="promo-option" data-promo="admin">🛡️ Админ панель<small>150 ₽ · 💎 200 кристаллов</small></button>
+      <button type="button" class="promo-option" data-promo="admin">🛡️ Админ панель<small>3000 ₽ · 💎 200 кристаллов</small></button>
        <button type="button" class="promo-option" data-promo="customNick">🎨 Свой цвет ника<small><span style="text-decoration:line-through;opacity:.75">80 ₽</span> → 65 ₽ · 💎 75 кристаллов · СКИДКА 20%</small></button>
      </div>
      <div class="promo-details" id="promoDetails" aria-live="polite">
@@ -1636,7 +1636,7 @@ document.querySelectorAll('#shopScreen .shop-tab').forEach(tab=>tab.addEventList
 const promoDetails=$('promoDetails');
 const promoInfo={
  rgb:{title:'Переливающийся RGB-ник',rub:45,gems:50,description:'Твой ник будет переливаться всеми цветами радуги прямо в игре.',preview:'<div class="promo-preview"><span class="rgb-nick">ТВОЙ НИК</span></div>'},
- admin:{title:'Админ панель',rub:150,gems:200,description:'Админ-панель: список игроков онлайн, наблюдение за матчами, просмотр Elo и монет, управление параметрами матча. Доступ выдаётся вручную после проверки заказа.',preview:''},
+ admin:{title:'Админ панель',rub:3000,gems:200,description:'Админ-панель: список игроков онлайн, наблюдение за матчами, просмотр Elo и монет, управление параметрами матча. Доступ выдаётся вручную после проверки заказа.',preview:''},
  customNick:{title:'Свой цвет ника',rub:65,gems:75,description:'После покупки за 75 💎 ты сразу получишь возможность менять цвет ника на любой. Настройка доступна отдельной кнопкой в главном меню.',preview:'<div class="promo-preview"><span style="color:#55dfff;text-shadow:0 0 14px #55dfff88">ТВОЙ НИК</span></div>'}
 };
 function promoTelegramUrl(id,method){
