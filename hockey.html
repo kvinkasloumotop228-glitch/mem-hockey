@@ -1497,7 +1497,7 @@ async function purchaseMusicWithCrystals(track){
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось купить трек');
   currentAccount={...(currentAccount||{}),crystals:Number(data.crystals)};
   adventState={...adventState,crystals:Number(data.crystals)};
-  economy.ownedMusic=[...new Set([...economy.ownedMusic,track.id])];
+  economy.ownedMusic=[...new Set(['menu-song','game-song',...(Array.isArray(data.ownedMusic)?data.ownedMusic:[track.id])])];
   safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderMusicShop();
   alert('Трек «'+track.title+'» куплен! Он сохранён на твоём аккаунте.');
  }catch(error){alert(error.message||'Ошибка покупки')}
@@ -1680,7 +1680,7 @@ async function loadAdvent(){
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить адвент');
   adventState=data.state||adventState;hasAdventRainbow=!!adventState.rainbow_unlocked;currentAccount={...(currentAccount||{}),adventRainbow:hasAdventRainbow};player.adventRainbow=hasAdventRainbow;
   economy.coins=Number(adventState.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins,crystals:Number(adventState.crystals??currentAccount?.crystals??0)};
-  if(Array.isArray(adventState.owned_music))economy.ownedMusic=[...new Set(['menu-song','game-song',...adventState.owned_music])];
+  economy.ownedMusic=[...new Set(['menu-song','game-song',...(Array.isArray(adventState.owned_music)?adventState.owned_music:[])])];
   safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderAdvent();renderMusicShop();
   $('adventResult').textContent=hasAdventRainbow?'🎉 Твой радужный ник уже открыт!':'Забирай ежедневную награду и открывай подарки!';
  }catch(error){$('adventResult').textContent=error.message}
