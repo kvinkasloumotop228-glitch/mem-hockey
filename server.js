@@ -205,7 +205,9 @@ function publicPlayer(player) {
     losses: player.losses,
     coins: Number(player.coins || 0),
     adventRainbow: !!player.advent_rainbow,
-    adventRedBlack: !!player.advent_red_black
+    adventRedBlack: !!player.advent_red_black,
+    customNickOwned: !!player.custom_nick_owned,
+    customNickColor: player.custom_nick_color || ''
   };
 }
 
@@ -252,7 +254,7 @@ app.post("/api/register", async (req, res) => {
         losses: 0,
         coins: 0
       })
-      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black")
+      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black, custom_nick_owned, custom_nick_color")
       .single();
 
     if (error) {
@@ -339,7 +341,7 @@ app.post("/api/country", async (req, res) => {
     const { data: player, error: findError } = await supabase.from("hockey_players").select("auth_token_hash").eq("nickname_key", nicknameKey(nickname)).maybeSingle();
     if (findError) throw findError;
     if (!player || player.auth_token_hash !== hashToken(token)) return res.status(401).json({ error: "Не удалось подтвердить аккаунт" });
-    const { data, error } = await supabase.from("hockey_players").update({ country }).eq("nickname_key", nicknameKey(nickname)).select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black").single();
+    const { data, error } = await supabase.from("hockey_players").update({ country }).eq("nickname_key", nicknameKey(nickname)).select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black, custom_nick_owned, custom_nick_color").single();
     if (error) throw error;
     return res.json({ ok: true, player: publicPlayer(data) });
   } catch (error) {
@@ -388,12 +390,13 @@ app.post('/api/crystals/promo-purchase',async(req,res)=>{
   const offers={
    rgb:{title:'Переливающийся RGB-ник',crystals:50,instant:true},
    admin:{title:'Админ панель',crystals:200,instant:false},
-   customNick:{title:'Свой цвет ника',crystals:75,instant:false}
+   customNick:{title:'Свой цвет ника',crystals:75,instant:true}
   };
   const offer=offers[String(req.body?.promo||'')];
   if(!offer)return res.status(400).json({error:'Неизвестная акция.'});
   const update={crystals:Math.max(0,Number(player.crystals||0)-offer.crystals)};
-  if(offer.instant)update.advent_rainbow=true;
+  if(offer.instant&&req.body?.promo==='rgb')update.advent_rainbow=true;
+  if(req.body?.promo==='customNick')update.custom_nick_owned=true;
   const {data,error}=await supabase.from('hockey_players').update(update)
    .eq('nickname_key',player.nickname_key).gte('crystals',offer.crystals)
    .select('crystals').maybeSingle();
@@ -410,10 +413,24 @@ app.post('/api/crystals/promo-purchase',async(req,res)=>{
     throw orderError;
    }
   }
-  return res.json({ok:true,crystals:Number(data.crystals||0),promo:String(req.body.promo),instant:offer.instant});
+  return res.json({ok:true,crystals:Number(data.crystals||0),promo:String(req.body.promo),instant:offer.instant,customNickOwned:req.body?.promo==='customNick'?true:!!player.custom_nick_owned});
  }catch(error){console.error('Promo purchase error:',error);return res.status(500).json({error:'Не удалось оформить покупку. Попробуй позже.'});}
 });
 
+
+
+// Сохранение произвольного цвета ника для аккаунта с купленной услугой.
+app.post('/api/profile/nickname-color',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  if(!player.custom_nick_owned)return res.status(403).json({error:'Сначала купи акцию «Свой цвет ника» за 75 кристаллов.'});
+  const color=String(req.body?.color||'').trim();
+  if(!/^#[0-9a-fA-F]{6}$/.test(color))return res.status(400).json({error:'Выбери корректный цвет.'});
+  const {data,error}=await supabase.from('hockey_players').update({custom_nick_color:color}).eq('nickname_key',player.nickname_key).select('custom_nick_color').single();
+  if(error)throw error;
+  return res.json({ok:true,color:data.custom_nick_color});
+ }catch(error){console.error('Nickname color update error:',error);return res.status(500).json({error:'Не удалось сохранить цвет ника.'});}
+});
 
 // Покупка музыкального трека за кристаллы с постоянным сохранением на аккаунте.
 app.post('/api/crystals/music-purchase',async(req,res)=>{
@@ -455,7 +472,7 @@ app.post('/api/gifts/claim',async(req,res)=>{try{const p=await verifyAdventAccou
 async function verifyAdventAccount(req,res){
  const nickname=normalizeName(req.body?.nickname),token=String(req.body?.token||'');
  if(!/^[a-f0-9]{64}$/i.test(token)) {res.status(400).json({error:'Неверный ключ аккаунта'});return null;}
- const {data:player,error}=await supabase.from('hockey_players').select('nickname_key,auth_token_hash,coins,crystals,owned_music').eq('nickname_key',nicknameKey(nickname)).maybeSingle();
+ const {data:player,error}=await supabase.from('hockey_players').select('nickname_key,auth_token_hash,coins,crystals,owned_music,custom_nick_owned,custom_nick_color').eq('nickname_key',nicknameKey(nickname)).maybeSingle();
  if(error) throw error;
  if(!player||player.auth_token_hash!==hashToken(token)){res.status(401).json({error:'Не удалось подтвердить аккаунт'});return null;}
  return player;
@@ -513,7 +530,7 @@ app.post("/api/online-result", async (req, res) => {
       .from("hockey_players")
       .update(next)
       .eq("nickname_key", nicknameKey(nickname))
-      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black")
+      .select("nickname, country, elo, games, wins, losses, coins, advent_rainbow, advent_red_black, custom_nick_owned, custom_nick_color")
       .single();
     if (updateError) throw updateError;
     try { await recordPlayerActivity(nickname, 0, delta); } catch (activityError) { console.error("Elo activity history error:", activityError); }
