@@ -885,6 +885,20 @@ body.match-active #game {
       </div>
      </div>
     </div>
+    <div class="promo-panel" style="max-width:560px;margin:18px auto">
+     <h2>🎟️ ПРОМОКОД</h2>
+     <p class="promo-note">Введи промокод и получи случайный бонус!</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="promoCodeInput" type="text" maxlength="32" autocomplete="off" placeholder="ВВЕДИ ПРОМОКОД" style="flex:1;min-width:170px;padding:13px;border-radius:10px;border:1px solid #8ed8e6;background:#071b2a;color:#fff;font-weight:900;text-transform:uppercase">
+      <button type="button" class="primary-btn" id="promoCodeRedeem">АКТИВИРОВАТЬ</button>
+     </div>
+     <p class="promo-note" id="promoCodeStatus" aria-live="polite"></p>
+     <div id="promoAdminTools" style="display:none;margin-top:12px;border-top:1px solid #ffffff33;padding-top:12px">
+      <button type="button" class="secondary-btn" id="promoGenerateCodes">🔐 СОЗДАТЬ 10 СЛУЧАЙНЫХ ПРОМОКОДОВ</button>
+      <textarea id="promoGeneratedCodes" readonly rows="5" placeholder="Созданные коды появятся здесь" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:9px;background:#071b2a;color:#fff"></textarea>
+      <p class="promo-note">Награды случайные и не отображаются в списке кодов.</p>
+     </div>
+    </div>
     <div class="music-coming"><strong>✨ СКОРО НОВЫЕ АКЦИИ</strong><span>Здесь будут появляться все новые специальные предложения и бонусы.</span></div>
    </div></section>
    <section class="shop-page" id="adventPage"><div class="shop-page-content advent-content">
@@ -1677,12 +1691,50 @@ async function buyPromoWithCrystals(id){
  }catch(error){alert(error.message);if(button){button.disabled=false;button.textContent='💎 Купить за '+p.gems+' кристаллов';}}
 }
 function renderPromo(id){
+ updatePromoAdminTools();
  const p=promoInfo[id];if(!p||!promoDetails)return;
  const sale=id==='customNick'?'<div style="color:#ffe28a;font-weight:1000">🔥 СКИДКА 20% · вместо 80 ₽</div>':'';
  promoDetails.innerHTML='<div class="promo-panel"><div style="font-size:2rem">'+(id==='rgb'?'🌈 🎁':id==='admin'?'🛡️ ⚙️':'🎨 ✨')+'</div><h2>'+p.title+'</h2>'+p.preview+'<div class="promo-price">'+p.rub+' ₽ · 💎 '+p.gems+' кристаллов</div>'+sale+'<p class="promo-note">'+p.description+'</p><div style="display:grid;gap:9px"><button type="button" class="primary-btn" data-buy-crystals>💎 Купить за '+p.gems+' кристаллов</button><button type="button" class="secondary-btn" data-buy-money>💳 Купить за '+p.rub+' ₽ через Telegram</button></div><p class="promo-note" data-promo-status aria-live="polite">'+'Кристаллы списываются сразу. После оформления появится окно с информацией о выдаче.'+'</p></div>';
  if(id==='customNick'&&currentAccount?.customNickOwned){const buy=promoDetails.querySelector('[data-buy-crystals]');buy.disabled=true;buy.textContent='✓ УЖЕ КУПЛЕНО';}
  promoDetails.querySelector('[data-buy-crystals]').addEventListener('click',()=>buyPromoWithCrystals(id));
  promoDetails.querySelector('[data-buy-money]').addEventListener('click',()=>window.open(promoTelegramUrl(id,'деньги'),'_blank','noopener'));
+}
+async function redeemPromoCode(){
+ const input=$('promoCodeInput'),status=$('promoCodeStatus'),button=$('promoCodeRedeem');
+ const code=String(input?.value||'').trim().toUpperCase();
+ if(!code){if(status)status.textContent='Введи промокод.';return;}
+ if(!currentName||!currentToken){if(status)status.textContent='Сначала войди в игровой аккаунт.';return;}
+ button.disabled=true;button.textContent='ПРОВЕРКА...';if(status)status.textContent='';
+ try{
+  const response=await fetch(SERVER_URL+'/api/promocodes/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,code})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Не удалось активировать промокод.');
+  currentAccount={...(currentAccount||{}),coins:Number(data.coins)||0,crystals:Number(data.crystals)||0};
+  adventState={...(adventState||{}),coins:Number(data.coins)||0,crystals:Number(data.crystals)||0};
+  updateCoins();
+  if(status)status.textContent='🎉 Промокод активирован! +'+Number(data.reward_coins||0).toLocaleString('ru-RU')+' 🪙 и +'+Number(data.reward_crystals||0).toLocaleString('ru-RU')+' 💎. '+(data.promo_key==='rgb'?'🌈 RGB-ник активирован!':data.promo_key==='customNick'?'🎨 Возможность менять цвет ника открыта!':'🛡️ Заказ админ-панели отправлен на проверку.');
+  input.value='';
+ }catch(error){if(status)status.textContent=error.message;}
+ finally{button.disabled=false;button.textContent='АКТИВИРОВАТЬ';}
+}
+$('promoCodeRedeem')?.addEventListener('click',redeemPromoCode);
+$('promoCodeInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')redeemPromoCode();});
+async function generatePromoCodes(){
+ const button=$('promoGenerateCodes'),output=$('promoGeneratedCodes');
+ if(!currentName||!currentToken){alert('Сначала войди в аккаунт Admin.');return;}
+ button.disabled=true;button.textContent='СОЗДАЁМ...';
+ try{
+  const response=await fetch(SERVER_URL+'/api/promocodes/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,count:10})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Не удалось создать коды.');
+  if(output)output.value=(data.codes||[]).join('\n');
+ }catch(error){alert(error.message);}
+ finally{button.disabled=false;button.textContent='🔐 СОЗДАТЬ 10 СЛУЧАЙНЫХ ПРОМОКОДОВ';}
+}
+$('promoGenerateCodes')?.addEventListener('click',generatePromoCodes);
+function updatePromoAdminTools(){
+ const tools=$('promoAdminTools');
+ if(tools)tools.style.display=String(currentName||'').toLowerCase()==='admin'?'block':'none';
 }
 document.querySelectorAll('#shopScreen .promo-option').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('#shopScreen .promo-option').forEach(item=>item.classList.toggle('active',item===button));
