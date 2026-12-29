@@ -1637,7 +1637,7 @@ const promoDetails=$('promoDetails');
 const promoInfo={
  rgb:{title:'Переливающийся RGB-ник',rub:45,gems:50,description:'Твой ник будет переливаться всеми цветами радуги прямо в игре.',preview:'<div class="promo-preview"><span class="rgb-nick">ТВОЙ НИК</span></div>'},
  admin:{title:'Админ панель',rub:150,gems:200,description:'Админ-панель: список игроков онлайн, наблюдение за матчами, просмотр Elo и монет, управление параметрами матча. Доступ выдаётся вручную после проверки заказа.',preview:''},
- customNick:{title:'Свой цвет ника',rub:65,gems:75,description:'Выбери собственный цвет ника. После заказа администрация свяжется с тобой для настройки.',preview:'<div class="promo-preview"><span style="color:#55dfff;text-shadow:0 0 14px #55dfff88">ТВОЙ НИК</span></div>'}
+ customNick:{title:'Свой цвет ника',rub:65,gems:75,description:'После покупки за 75 💎 ты сразу получишь возможность менять цвет ника на любой. Настройка доступна отдельной кнопкой в главном меню.',preview:'<div class="promo-preview"><span style="color:#55dfff;text-shadow:0 0 14px #55dfff88">ТВОЙ НИК</span></div>'}
 };
 function promoTelegramUrl(id,method){
  const p=promoInfo[id],nickname=currentName||'не указан';
@@ -1680,6 +1680,7 @@ function renderPromo(id){
  const p=promoInfo[id];if(!p||!promoDetails)return;
  const sale=id==='customNick'?'<div style="color:#ffe28a;font-weight:1000">🔥 СКИДКА 20% · вместо 80 ₽</div>':'';
  promoDetails.innerHTML='<div class="promo-panel"><div style="font-size:2rem">'+(id==='rgb'?'🌈 🎁':id==='admin'?'🛡️ ⚙️':'🎨 ✨')+'</div><h2>'+p.title+'</h2>'+p.preview+'<div class="promo-price">'+p.rub+' ₽ · 💎 '+p.gems+' кристаллов</div>'+sale+'<p class="promo-note">'+p.description+'</p><div style="display:grid;gap:9px"><button type="button" class="primary-btn" data-buy-crystals>💎 Купить за '+p.gems+' кристаллов</button><button type="button" class="secondary-btn" data-buy-money>💳 Купить за '+p.rub+' ₽ через Telegram</button></div><p class="promo-note" data-promo-status aria-live="polite">'+'Кристаллы списываются сразу. После оформления появится окно с информацией о выдаче.'+'</p></div>';
+ if(id==='customNick'&&currentAccount?.customNickOwned){const buy=promoDetails.querySelector('[data-buy-crystals]');buy.disabled=true;buy.textContent='✓ УЖЕ КУПЛЕНО';}
  promoDetails.querySelector('[data-buy-crystals]').addEventListener('click',()=>buyPromoWithCrystals(id));
  promoDetails.querySelector('[data-buy-money]').addEventListener('click',()=>window.open(promoTelegramUrl(id,'деньги'),'_blank','noopener'));
 }
