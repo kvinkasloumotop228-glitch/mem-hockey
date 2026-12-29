@@ -32,17 +32,10 @@ create table if not exists public.hockey_promo_redemptions (
   unique(code,nickname_key)
 );
 
--- Для уже существующих кодов назначаем ровно одну награду, только если она ещё не назначена.
+-- Старые записи переводим в очередь для однократного назначения новой награды.
 update public.hockey_promo_codes
-set reward_type = case
-  when random() < 0.20 then 'coins'
-  when random() < 0.23 then 'crystals'
-  when random() < 0.25 then 'promo'
-  when random() < 0.27 then 'skin'
-  when random() < 0.29 then 'music'
-  when random() < 0.80 then 'coins'
-  else 'crystals' end,
-    reward_coins = 0, reward_crystals = 0, promo_key = null
+set reward_type='coins', reward_coins=0, reward_crystals=0, promo_key=null,
+    reward_skin_id=null, reward_music_id=null
 where reward_type is null;
 
 with codes(code) as (values
