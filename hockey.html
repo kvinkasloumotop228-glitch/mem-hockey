@@ -1449,7 +1449,8 @@ const MUSIC_TRACKS=[
  {id:'8-milya',title:'8 миля (slowed)',artist:'madk1d, villian',src:'./assets/music/madk1d-8-milya-slowed.m4a',price:3475},
  {id:'type-london',title:'Type London',artist:'ONDA ANDAR',src:'./assets/music/onda-andar-type-london.m4a',price:5280},
  {id:'discipline-meme',title:'Дисциплина (мем)',artist:'Мем',src:'./assets/music/Песня - Дисциплина Мем.mp3',price:1200},
- {id:'nemiga-world',title:'Весь этот мир',artist:'Nemiga',src:'./assets/music/Nemiga, Дорогой Дневник - Весь Этот Мир - [muznova.com].mp3',price:1900}
+ {id:'nemiga-world',title:'Весь этот мир',artist:'Nemiga',src:'./assets/music/Nemiga, Дорогой Дневник - Весь Этот Мир - [muznova.com].mp3',price:1900},
+ {id:'diskoteka-novyj-god',title:'Новый год к нам мчится',artist:'Дискотека Авария',src:'./assets/music/diskoteka-avariya-novyj-god-k-nam-mchitsya-mp3.mp3',price:25,currency:'crystals'}
 ];
 const findMusicTrack=id=>MUSIC_TRACKS.find(t=>t.id===id)||MUSIC_TRACKS[0];
 let selectedMenuTrackId=safeStorage.get('hockey_menu_track')||'menu-song';
@@ -1476,15 +1477,30 @@ function renderMusicShop(){
   MUSIC_TRACKS.filter(t=>t.price>0).forEach(t=>{
    const owned=economy.ownedMusic.includes(t.id),item=document.createElement('div');
    item.className='shop-item';
-   item.innerHTML=`<div class="skin-name">${escapeHtml(t.title)}</div><small>${escapeHtml(t.artist)}</small><button ${!owned&&economy.coins<t.price?'disabled':''}>${owned?'КУПЛЕНО':`КУПИТЬ · ${t.price} 🪙`}</button>`;
-   item.querySelector('button').onclick=()=>{
+   const useCrystals=t.currency==='crystals',balance=useCrystals?Number(currentAccount?.crystals??adventState?.crystals??0):economy.coins;
+   item.innerHTML=`<div class="skin-name">${escapeHtml(t.title)}</div><small>${escapeHtml(t.artist)}</small><button ${!owned&&balance<t.price?'disabled':''}>${owned?'КУПЛЕНО':`КУПИТЬ · ${t.price} ${useCrystals?'💎':'🪙'}`}</button>`;
+   item.querySelector('button').onclick=async()=>{
     if(owned)return;
+    if(useCrystals){await purchaseMusicWithCrystals(t);return}
     if(economy.coins<t.price){alert('Не хватает монет!');return}
     economy.coins-=t.price;economy.ownedMusic.push(t.id);saveEconomy();updateCoins();renderMusicShop();
    };
    catalog.appendChild(item);
   });
  }
+}
+async function purchaseMusicWithCrystals(track){
+ if(!currentName||!currentToken){alert('Сначала войди в игровой аккаунт.');return}
+ const button=$('musicTrackShop')?.querySelector('[data-purchase-track="'+track.id+'"]');
+ try{
+  const response=await fetch(SERVER_URL+'/api/crystals/music-purchase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,trackId:track.id})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось купить трек');
+  currentAccount={...(currentAccount||{}),crystals:Number(data.crystals)};
+  adventState={...adventState,crystals:Number(data.crystals)};
+  economy.ownedMusic=[...new Set([...economy.ownedMusic,track.id])];
+  safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderMusicShop();
+  alert('Трек «'+track.title+'» куплен! Он сохранён на твоём аккаунте.');
+ }catch(error){alert(error.message||'Ошибка покупки')}
 }
 function changeMusicSelection(kind,id){
  if(!MUSIC_TRACKS.some(t=>t.id===id&&economy.ownedMusic.includes(t.id)))return;
@@ -1663,8 +1679,9 @@ async function loadAdvent(){
   const response=await fetch(SERVER_URL+'/api/advent/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось загрузить адвент');
   adventState=data.state||adventState;hasAdventRainbow=!!adventState.rainbow_unlocked;currentAccount={...(currentAccount||{}),adventRainbow:hasAdventRainbow};player.adventRainbow=hasAdventRainbow;
-  economy.coins=Number(adventState.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins};
-  safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderAdvent();
+  economy.coins=Number(adventState.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins,crystals:Number(adventState.crystals??currentAccount?.crystals??0)};
+  if(Array.isArray(adventState.owned_music))economy.ownedMusic=[...new Set(['menu-song','game-song',...adventState.owned_music])];
+  safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderAdvent();renderMusicShop();
   $('adventResult').textContent=hasAdventRainbow?'🎉 Твой радужный ник уже открыт!':'Забирай ежедневную награду и открывай подарки!';
  }catch(error){$('adventResult').textContent=error.message}
 }
