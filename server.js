@@ -6,6 +6,7 @@ const { WebSocketServer, WebSocket } = require("ws");
 const {
   randomUUID,
   randomBytes,
+  randomInt,
   createHash
 } = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
@@ -419,6 +420,39 @@ app.post('/api/crystals/promo-purchase',async(req,res)=>{
 });
 
 
+
+// Случайные одноразовые промокоды: создание доступно только Admin.
+app.post('/api/promocodes/generate',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  if(!ADMIN_NICKNAMES.has(player.nickname_key))return res.status(403).json({error:'Недостаточно прав.'});
+  const count=Math.max(1,Math.min(25,Number(req.body?.count)||10));
+  const codes=[];
+  for(let i=0;i<count;i++){
+   const code='MEM-'+randomBytes(6).toString('hex').toUpperCase();
+   const promoKeys=['rgb','admin','customNick'];
+   const row={code,reward_coins:randomInt(3000,10001),reward_crystals:randomInt(100,1001),promo_key:promoKeys[randomInt(0,promoKeys.length)],created_by:player.nickname_key};
+   const {error}=await supabase.from('hockey_promo_codes').insert(row);
+   if(error)throw error;
+   codes.push(code);
+  }
+  return res.json({ok:true,codes});
+ }catch(error){console.error('Promo code generation error:',error);return res.status(500).json({error:'Не удалось создать промокоды. Проверь SQL-настройку.'});}
+});
+
+// Активация одноразового промокода с атомарной выдачей случайной награды.
+app.post('/api/promocodes/redeem',async(req,res)=>{
+ try{
+  const player=await verifyAdventAccount(req,res);if(!player)return;
+  const code=String(req.body?.code||'').trim().toUpperCase();
+  if(!/^MEM-[A-F0-9]{12}$/.test(code))return res.status(400).json({error:'Неверный формат промокода.'});
+  const {data,error}=await supabase.rpc('redeem_hockey_promo_code',{p_nickname_key:player.nickname_key,p_code:code});
+  if(error)throw error;
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result?.ok)return res.status(409).json({error:result?.message||'Промокод уже использован или не существует.'});
+  return res.json({ok:true,reward_coins:Number(result.reward_coins),reward_crystals:Number(result.reward_crystals),coins:Number(result.coins),crystals:Number(result.crystals),promo_key:result.promo_key});
+ }catch(error){console.error('Promo code redeem error:',error);return res.status(500).json({error:'Не удалось активировать промокод. Проверь SQL-настройку.'});}
+});
 
 // Сохранение произвольного цвета ника для аккаунта с купленной услугой.
 app.post('/api/profile/nickname-color',async(req,res)=>{
