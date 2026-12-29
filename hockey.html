@@ -1706,7 +1706,10 @@ async function redeemPromoCode(){
   currentAccount={...(currentAccount||{}),coins:Number(data.coins)||0,crystals:Number(data.crystals)||0};
   adventState={...(adventState||{}),coins:Number(data.coins)||0,crystals:Number(data.crystals)||0};
   updateCoins();
-  if(status)status.textContent='🎉 Промокод активирован! +'+Number(data.reward_coins||0).toLocaleString('ru-RU')+' 🪙 и +'+Number(data.reward_crystals||0).toLocaleString('ru-RU')+' 💎. '+(data.promo_key==='rgb'?'🌈 RGB-ник активирован!':data.promo_key==='customNick'?'🎨 Возможность менять цвет ника открыта!':'🛡️ Заказ админ-панели отправлен на проверку.');
+  if(data.reward_type==='skin'&&data.reward_skin_id&&!economy.owned.includes(data.reward_skin_id)){economy.owned.push(data.reward_skin_id);saveEconomy().catch(()=>{});renderSkins();renderShop();}
+   if(data.reward_type==='music'&&data.reward_music_id&&!economy.ownedMusic.includes(data.reward_music_id)){economy.ownedMusic.push(data.reward_music_id);safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));renderMusicShop();}
+   const prizeText=data.reward_type==='skin'?'🎭 Получен новый скин!':data.reward_type==='music'?'🎵 Получен новый музыкальный трек!':data.reward_type==='promo'?(data.promo_key==='rgb'?'🌈 RGB-ник активирован!':data.promo_key==='customNick'?'🎨 Открыта смена цвета ника!':'🛡️ Заказ админ-панели отправлен на проверку.'):data.reward_type==='crystals'?'💎 Выпала награда кристаллами!':data.reward_type==='coins'?'🪙 Выпала награда монетами!':'🎁 Обычная награда!';
+   if(status)status.textContent='🎉 Промокод активирован! '+prizeText+(Number(data.reward_coins||0)>0?' +'+Number(data.reward_coins).toLocaleString('ru-RU')+' 🪙':'')+(Number(data.reward_crystals||0)>0?' +'+Number(data.reward_crystals).toLocaleString('ru-RU')+' 💎':'');
   input.value='';
  }catch(error){if(status)status.textContent=error.message;}
  finally{button.disabled=false;button.textContent='АКТИВИРОВАТЬ';}
@@ -1744,6 +1747,7 @@ async function loadAdvent(){
   adventState=data.state||adventState;hasAdventRainbow=!!adventState.rainbow_unlocked;currentAccount={...(currentAccount||{}),adventRainbow:hasAdventRainbow};player.adventRainbow=hasAdventRainbow;
   economy.coins=Number(adventState.coins??economy.coins);currentAccount={...(currentAccount||{}),coins:economy.coins,crystals:Number(adventState.crystals??currentAccount?.crystals??0)};
   economy.ownedMusic=[...new Set(['menu-song','game-song',...(Array.isArray(adventState.owned_music)?adventState.owned_music:[])])];
+   economy.owned=[...new Set([...economy.owned,...(Array.isArray(adventState.owned_skins)?adventState.owned_skins:[])])];
   safeStorage.set(ECONOMY_KEY,JSON.stringify(economy));updateCoins();renderAdvent();renderMusicShop();
   $('adventResult').textContent=hasAdventRainbow?'🎉 Твой радужный ник уже открыт!':'Забирай ежедневную награду и открывай подарки!';
  }catch(error){$('adventResult').textContent=error.message}
