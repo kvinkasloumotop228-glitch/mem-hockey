@@ -446,6 +446,11 @@ app.post('/api/crystals/custom-skin',async(req,res)=>{
  }catch(error){console.error('Custom skin crystal purchase error:',error);return res.status(500).json({error:'Не удалось купить создание скина'})}
 });
 
+
+// Ежедневные и еженедельные подарки: награда начисляется только через атомарную SQL-функцию.
+app.post('/api/gifts/state',async(req,res)=>{try{const p=await verifyAdventAccount(req,res);if(!p)return;const {data,error}=await supabase.from('hockey_gift_claims').select('reward_type,claim_date,reward_day,reward_coins,reward_crystals').eq('nickname_key',p.nickname_key).gte('claim_date',new Date(Date.now()-8*86400000).toISOString().slice(0,10));if(error)throw error;const claims={daily:[],weekly:[]};for(const x of data||[]){if(claims[x.reward_type])claims[x.reward_type].push(x)}return res.json({ok:true,claims,coins:Number(p.coins||0),crystals:Number(p.crystals||0)})}catch(e){console.error('Gift state error:',e);return res.status(500).json({error:'Не удалось загрузить подарки. Проверь SQL-настройку.'})}});
+app.post('/api/gifts/claim',async(req,res)=>{try{const p=await verifyAdventAccount(req,res);if(!p)return;const type=String(req.body?.type||'');if(!['daily','weekly'].includes(type))return res.status(400).json({error:'Неизвестный тип подарка.'});const {data,error}=await supabase.rpc('claim_hockey_gift',{p_nickname_key:p.nickname_key,p_reward_type:type});if(error)throw error;const row=Array.isArray(data)?data[0]:data;if(!row||!row.ok)return res.status(409).json({error:row?.message||'Подарок за сегодня уже получен.'});return res.json({ok:true,reward_day:Number(row.reward_day),reward_coins:Number(row.reward_coins),reward_crystals:Number(row.reward_crystals),coins:Number(row.coins),crystals:Number(row.crystals)})}catch(e){console.error('Gift claim error:',e);return res.status(500).json({error:'Не удалось выдать подарок. Проверь SQL-настройку.'})}});
+
 // Новогодний адвент: состояние, ежедневная награда и открытие подарков.
 async function verifyAdventAccount(req,res){
  const nickname=normalizeName(req.body?.nickname),token=String(req.body?.token||'');
