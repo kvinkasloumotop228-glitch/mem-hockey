@@ -1381,7 +1381,7 @@ const player={x:180,y:H/2,vx:0,vy:0,baseSpeed:.36,maxSpeed:5.4,color:selectedSki
 const ai={x:W-180,y:H/2,vx:0,vy:0,color:'#ff6b6b',teamSide:1};
 let teammateBots=[],opponentBots=[ai],activeBotCount=1;
 const puck={x:W/2,y:H/2,vx:0,vy:0};
-function updateCoins(){const crystals=Number(currentAccount?.crystals??adventState?.crystals??0).toLocaleString('ru-RU');$('coinBalance').textContent='🪙 МОНЕТЫ: '+Number(economy.coins).toLocaleString('ru-RU');$('crystalBalance').textContent='💎 КРИСТАЛЛЫ: '+crystals;$('menuCoinBalance').textContent='🪙 '+economy.coins;$('menuCrystalBalance').textContent='💎 '+crystals}
+function updateCoins(){const crystals=Number(currentAccount?.crystals??adventState?.crystals??0).toLocaleString('ru-RU');$('coinBalance').textContent='🪙 МОНЕТЫ: '+Number(economy.coins).toLocaleString('ru-RU');$('crystalBalance').textContent='💎 КРИСТАЛЛЫ: '+crystals;$('menuCoinBalance').textContent='🪙 '+economy.coins;$('menuCrystalBalance').textContent='💎 '+crystals;if(typeof updatePromoAdminTools==='function')updatePromoAdminTools()}
 function chooseSkin(s){if(!economy.owned.includes(s.id))return;selectedSkin=s;safeStorage.set('hockey_selected_skin',s.id);Object.assign(player,{color:s.color,accent:s.accent,emoji:s.emoji,faceIndex:s.faceIndex});$('selectedSkinPreview').innerHTML=`${skinFaceHTML(s)} <span>${escapeHtml(s.name)}</span>`;renderSkins();renderShop()}
 function renderSkins(){
  $('skinList').innerHTML='';
