@@ -893,11 +893,6 @@ body.match-active #game {
       <button type="button" class="primary-btn" id="promoCodeRedeem">АКТИВИРОВАТЬ</button>
      </div>
      <p class="promo-note" id="promoCodeStatus" aria-live="polite"></p>
-     <div id="promoAdminTools" style="display:none;margin-top:12px;border-top:1px solid #ffffff33;padding-top:12px">
-      <button type="button" class="secondary-btn" id="promoGenerateCodes">🔐 СОЗДАТЬ 10 СЛУЧАЙНЫХ ПРОМОКОДОВ</button>
-      <textarea id="promoGeneratedCodes" readonly rows="5" placeholder="Созданные коды появятся здесь" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:9px;background:#071b2a;color:#fff"></textarea>
-      <p class="promo-note">Награды случайные и не отображаются в списке кодов.</p>
-     </div>
     </div>
     <div class="music-coming"><strong>✨ СКОРО НОВЫЕ АКЦИИ</strong><span>Здесь будут появляться все новые специальные предложения и бонусы.</span></div>
    </div></section>
@@ -1381,7 +1376,7 @@ const player={x:180,y:H/2,vx:0,vy:0,baseSpeed:.36,maxSpeed:5.4,color:selectedSki
 const ai={x:W-180,y:H/2,vx:0,vy:0,color:'#ff6b6b',teamSide:1};
 let teammateBots=[],opponentBots=[ai],activeBotCount=1;
 const puck={x:W/2,y:H/2,vx:0,vy:0};
-function updateCoins(){const crystals=Number(currentAccount?.crystals??adventState?.crystals??0).toLocaleString('ru-RU');$('coinBalance').textContent='🪙 МОНЕТЫ: '+Number(economy.coins).toLocaleString('ru-RU');$('crystalBalance').textContent='💎 КРИСТАЛЛЫ: '+crystals;$('menuCoinBalance').textContent='🪙 '+economy.coins;$('menuCrystalBalance').textContent='💎 '+crystals;if(typeof updatePromoAdminTools==='function')updatePromoAdminTools()}
+function updateCoins(){const crystals=Number(currentAccount?.crystals??adventState?.crystals??0).toLocaleString('ru-RU');$('coinBalance').textContent='🪙 МОНЕТЫ: '+Number(economy.coins).toLocaleString('ru-RU');$('crystalBalance').textContent='💎 КРИСТАЛЛЫ: '+crystals;$('menuCoinBalance').textContent='🪙 '+economy.coins;$('menuCrystalBalance').textContent='💎 '+crystals;}
 function chooseSkin(s){if(!economy.owned.includes(s.id))return;selectedSkin=s;safeStorage.set('hockey_selected_skin',s.id);Object.assign(player,{color:s.color,accent:s.accent,emoji:s.emoji,faceIndex:s.faceIndex});$('selectedSkinPreview').innerHTML=`${skinFaceHTML(s)} <span>${escapeHtml(s.name)}</span>`;renderSkins();renderShop()}
 function renderSkins(){
  $('skinList').innerHTML='';
@@ -1691,7 +1686,6 @@ async function buyPromoWithCrystals(id){
  }catch(error){alert(error.message);if(button){button.disabled=false;button.textContent='💎 Купить за '+p.gems+' кристаллов';}}
 }
 function renderPromo(id){
- updatePromoAdminTools();
  const p=promoInfo[id];if(!p||!promoDetails)return;
  const sale=id==='customNick'?'<div style="color:#ffe28a;font-weight:1000">🔥 СКИДКА 20% · вместо 80 ₽</div>':'';
  promoDetails.innerHTML='<div class="promo-panel"><div style="font-size:2rem">'+(id==='rgb'?'🌈 🎁':id==='admin'?'🛡️ ⚙️':'🎨 ✨')+'</div><h2>'+p.title+'</h2>'+p.preview+'<div class="promo-price">'+p.rub+' ₽ · 💎 '+p.gems+' кристаллов</div>'+sale+'<p class="promo-note">'+p.description+'</p><div style="display:grid;gap:9px"><button type="button" class="primary-btn" data-buy-crystals>💎 Купить за '+p.gems+' кристаллов</button><button type="button" class="secondary-btn" data-buy-money>💳 Купить за '+p.rub+' ₽ через Telegram</button></div><p class="promo-note" data-promo-status aria-live="polite">'+'Кристаллы списываются сразу. После оформления появится окно с информацией о выдаче.'+'</p></div>';
@@ -1719,23 +1713,6 @@ async function redeemPromoCode(){
 }
 $('promoCodeRedeem')?.addEventListener('click',redeemPromoCode);
 $('promoCodeInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')redeemPromoCode();});
-async function generatePromoCodes(){
- const button=$('promoGenerateCodes'),output=$('promoGeneratedCodes');
- if(!currentName||!currentToken){alert('Сначала войди в аккаунт Admin.');return;}
- button.disabled=true;button.textContent='СОЗДАЁМ...';
- try{
-  const response=await fetch(SERVER_URL+'/api/promocodes/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:currentName,token:currentToken,count:10})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'Не удалось создать коды.');
-  if(output)output.value=(data.codes||[]).join('\n');
- }catch(error){alert(error.message);}
- finally{button.disabled=false;button.textContent='🔐 СОЗДАТЬ 10 СЛУЧАЙНЫХ ПРОМОКОДОВ';}
-}
-$('promoGenerateCodes')?.addEventListener('click',generatePromoCodes);
-function updatePromoAdminTools(){
- const tools=$('promoAdminTools');
- if(tools)tools.style.display=String(currentName||'').toLowerCase()==='admin'?'block':'none';
-}
 document.querySelectorAll('#shopScreen .promo-option').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('#shopScreen .promo-option').forEach(item=>item.classList.toggle('active',item===button));
  renderPromo(button.dataset.promo);
